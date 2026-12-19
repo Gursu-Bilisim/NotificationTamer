@@ -1,11 +1,14 @@
 name: Yayın
 
-# GitHub'da bir sürüm (Release) yayınlanınca imzalı APK derlenir ve o sürüme eklenir. Sürüm
-# Releases > Draft a new release ile oluşturulur; etiket app/build.gradle'daki versionName'in
-# başına v eklenmiş hali olmalı (ör. versionName 0.21.0, etiket v0.21.0), yoksa iş akışı durur.
+# Actions > Yayın > Run workflow: app/build.gradle'daki versionName'i okur, v<versionName> etiketini ve
+# sürümü oluşturur, imzalı APK'yı ekler. Notlar: CHANGELOG.md'deki o sürümün bölümü ve
+# .github/surum-notu.md. 1.0 öncesi sürümler ön sürüm (pre-release) işaretlenir. Aynı sürüm zaten
+# yayındaysa durur; önce versionName artırılmalı.
+# Releases > Draft a new release ile elle oluşturulan sürüme de imzalı APK eklenir (etiket v<versionName>).
 # Gerekli Secrets: SIGNING_KEYSTORE_BASE64, SIGNING_PASSWORD (IMZA_ANAHTARI.bat ile oluşturulur).
 
 on:
+  workflow_dispatch:
   release:
     types: [published]
 
@@ -21,13 +24,23 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Etiket ve sürüm denetimi
+      - name: Sürümü belirle
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           surum=$(sed -n "s/.*versionName = '\(.*\)'.*/\1/p" app/build.gradle)
-          if [ "v$surum" != "$GITHUB_REF_NAME" ]; then
-            echo "Etiket $GITHUB_REF_NAME, versionName $surum: uyuşmuyor"
+          etiket="v$surum"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            if [ "$etiket" != "$GITHUB_REF_NAME" ]; then
+              echo "Etiket $GITHUB_REF_NAME, versionName $surum: uyuşmuyor"
+              exit 1
+            fi
+          elif gh release view "$etiket" >/dev/null 2>&1; then
+            echo "$etiket zaten yayında. Yeni sürüm için önce versionName artırılmalı."
             exit 1
           fi
+          echo "SURUM=$surum" >> "$GITHUB_ENV"
+          echo "ETIKET=$etiket" >> "$GITHUB_ENV"
       - name: Anahtarı yaz
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -44,23 +57,40 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
           test -f app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk "NotificationTamer-$GITHUB_REF_NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "NotificationTamer-$ETIKET.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs \
-            "NotificationTamer-$GITHUB_REF_NAME.apk" | grep -i "SHA-256" | tee imza.txt
+            "NotificationTamer-$ETIKET.apk" | grep -i "SHA-256" | tee imza.txt
+          test -s imza.txt
       - name: Anahtarı sil
         if: always()
         run: rm -f notificationtamer-release.jks
-      - name: APK'yı sürüme ekle
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Sürüm notları
         run: |
-          gh release upload "$GITHUB_REF_NAME" "NotificationTamer-$GITHUB_REF_NAME.apk" --clobber
-          gh release view "$GITHUB_REF_NAME" --json body --jq .body > notlar.md
+          # CHANGELOG.md'de "## <sürüm>" başlığından bir sonraki "## " başlığına kadar.
+          awk -v s="## $SURUM" '$0 == s {al=1; next} /^## / {al=0} al' CHANGELOG.md > notlar.md
+          if [ ! -s notlar.md ]; then
+            echo "CHANGELOG.md'de \"## $SURUM\" bölümü yok"
+            exit 1
+          fi
+          cat .github/surum-notu.md >> notlar.md
           {
             echo
-            echo "İmza sertifikası:"
+            echo "## Signing certificate"
             echo '```'
             cat imza.txt
             echo '```'
           } >> notlar.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notlar.md
+      - name: Sürümü yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="NotificationTamer-$ETIKET.apk"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            gh release upload "$ETIKET" "$apk" --clobber
+            gh release edit "$ETIKET" --notes-file notlar.md
+          else
+            on=""
+            case "$SURUM" in 0.*) on="--prerelease" ;; esac
+            gh release create "$ETIKET" "$apk" --target "$GITHUB_SHA" \
+              --title "Notification Tamer $ETIKET" --notes-file notlar.md $on
+          fi
