@@ -30,7 +30,7 @@ filter, a hook log, light and dark themes with custom colors.
 1. Build the APK (below) or download the `NotificationTamer-apk` artifact from the latest Actions run.
 2. Install it and enable it in LSPosed with **System Framework** in scope.
 3. Reboot. The hooks are installed when `system_server` starts.
-4. Open Notification Tamer. The subtitle should read "Modül etkin (sürüm 16)" (module active, version 16).
+4. Open Notification Tamer. The subtitle should read "Module active (version 17)".
 
 ## Build
 
@@ -42,7 +42,15 @@ Builds are signed with the local debug key, so a build from another machine cann
 
 ## Language
 
-The interface is currently in Turkish. English and community translations are planned.
+The interface is in English and Turkish. The app follows the system language; Language in the menu
+overrides it, and on Android 13 and later the same choice appears in the system's per-app language settings.
+The hook log is always in English so that bug reports can be read by anyone.
+
+Strings live in `app/src/main/res/values/strings.xml` (English, the source) and one
+`app/src/main/res/values-<language>/strings.xml` file per translation. A new translation file is picked up by the
+next build and appears in the Language menu without code changes. Community translation through Weblate is
+being set up.
+
 The detailed documentation is in Turkish: [OKUBENI.md](OKUBENI.md).
 
 ## License

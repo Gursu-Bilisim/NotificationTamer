@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_description">Seçilen uygulamaların kalıcı bildirimlerinin kaydırılmasını engeller, kaydırılan bildirimleri uygulamayı yeniden başlatmadan geri getirir.</string>
+    <string name="tab_protected">Korunanlar</string>
+    <string name="tab_deleted">Silinen bildirimler</string>
+    <string name="tab_protected_count">Korunanlar (%1$s)</string>
+    <string name="tab_deleted_count">Silinen bildirimler (%1$d)</string>
+    <string name="protected_help">Kalıcı bildirimler: uygulamanın kalıcı bildirimleri kaydırılamaz. Kanal: o kanaldaki her bildirim kalıcı yapılır, kaydırılamaz ve dokununca kapanmaz. Silmeyi engelle: uygulama korunan bildirimini kendisi kaldıramaz, yalnızca güncelleyebilir. Ayrıntılar için uygulamanın adına dokunun.</string>
+    <string name="search_hint">Ara: ad, paket ya da kanal</string>
+    <string name="deleted_help">Yeniden eskiye. Kaydırılanlar ve korunan uygulamaların kendi sildiği kalıcı bildirimler. Geri getir, bildirimi uygulamanın kendi adıyla ve sessizce yeniden gösterir. Hafif kopyalar bildirim geçmişinden gelir; büyük simge ve özel görünüm içermez. Geri getirilen kayıt listede kalır.</string>
+    <string name="status_asking">Modüle soruluyor…</string>
+    <string name="menu_refresh">Yenile</string>
+    <string name="menu_add_app">Uygulama ekle</string>
+    <string name="menu_export">Dışa aktar</string>
+    <string name="menu_import">İçe aktar</string>
+    <string name="menu_theme">Tema</string>
+    <string name="menu_language">Dil</string>
+    <string name="menu_log">Günlük ve kancalar</string>
+    <string name="menu_about">Hakkında</string>
+    <string name="language_system">Sistem dili</string>
+    <string name="theme_appearance">Görünüm</string>
+    <string name="theme_mode_system">Sistemi izle</string>
+    <string name="theme_mode_light">Açık</string>
+    <string name="theme_mode_dark">Koyu</string>
+    <string name="theme_colors">Renkler</string>
+    <string name="theme_source_system">Sistem renkleri (duvar kâğıdından)</string>
+    <string name="theme_source_default">Varsayılan renkler</string>
+    <string name="theme_source_custom">Özel renkler</string>
+    <string name="theme_palette_dark">Koyu görünüm paleti</string>
+    <string name="theme_palette_light">Açık görünüm paleti</string>
+    <string name="theme_reset_default">Varsayılana dön</string>
+    <string name="theme_reset_system">Sistem renkleri</string>
+    <string name="theme_reset_fallback">Yedek renkler</string>
+    <string name="color_red">Kırmızı</string>
+    <string name="color_green">Yeşil</string>
+    <string name="color_blue">Mavi</string>
+    <string name="saved_colors">Kayıtlı renkler (eklemek için +, silmek için basılı tut)</string>
+    <string name="preset_colors">Hazır renkler</string>
+    <string name="color_deleted">%1$s silindi</string>
+    <string name="color_already_saved">Bu renk zaten kayıtlı</string>
+    <string name="pick_color">Renk seç</string>
+    <string name="ok">Tamam</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="apply">Uygula</string>
+    <string name="close">Kapat</string>
+    <string name="copy">Kopyala</string>
+    <string name="copied">Panoya kopyalandı</string>
+    <string name="about_version">Sürüm %1$s (kanca sürümü %2$d)</string>
+    <string name="about_source">Kaynak kodu</string>
+    <string name="about_license">Lisans: GNU Genel Kamu Lisansı sürüm 3 (GPL-3.0). Bu program özgür yazılımdır: lisansın koşulları altında dağıtabilir ve değiştirebilirsiniz. Hiçbir garanti verilmez.</string>
+    <string name="log_no_response">Modül yanıt vermiyor.</string>
+    <string name="log_hooks">Kancalar</string>
+    <string name="log_entries">Günlük (yeniden eskiye)</string>
+    <string name="status_no_response">Modül yanıt vermiyor</string>
+    <string name="warn_no_response">Modül yanıt vermiyor. LSPosed\'de Notification Tamer\'ı etkinleştirin, kapsamda Sistem Çerçevesi seçili olsun, sonra telefonu yeniden başlatın.</string>
+    <string name="status_active">Modül etkin (sürüm %1$d)</string>
+    <string name="status_version_mismatch">Sürüm farklı: kanca %1$d, uygulama %2$d</string>
+    <string name="warn_version_mismatch">Modül etkin ama kancanın sürümü (%1$d) uygulamanınkinden (%2$d) farklı. Telefonu yeniden başlatın.</string>
+    <string name="no_records">Kayıt yok.</string>
+    <string name="record_persistent">kalıcı</string>
+    <string name="record_light_copy">hafif kopya</string>
+    <string name="record_channel">kanal: %1$s</string>
+    <string name="restore">Geri getir</string>
+    <string name="protect_app">Uygulamayı koru</string>
+    <string name="list_empty">Liste boş. Üst bardaki + ile uygulama ekleyin.</string>
+    <string name="no_match">Aramaya ya da filtreye uyan uygulama yok.</string>
+    <string name="summary_not_installed">yüklü değil</string>
+    <string name="summary_persistent">kalıcı</string>
+    <string name="summary_channel">kanal: %1$s</string>
+    <string name="summary_delete_blocked">silme engelli</string>
+    <string name="summary_none">ayar yok</string>
+    <string name="card_not_installed">Bu cihazda yüklü değil; kurulunca koruma çalışır.</string>
+    <string name="switch_persistent">Kalıcı bildirimler</string>
+    <string name="switch_channel">Kanal: %1$s</string>
+    <string name="switch_block_delete">Silmeyi engelle</string>
+    <string name="restore_last">Son bildirimi geri getir</string>
+    <string name="start">Başlat</string>
+    <string name="start_title">Başlat: %1$s</string>
+    <string name="start_message">Uygulama zorla durdurulacak, sonra ona telefon yeni açılmış gibi açılış yayını (BOOT_COMPLETED) gönderilecek. Kaydedilmemiş verisi varsa kaybolabilir.</string>
+    <string name="remove_from_list">Listeden çıkar</string>
+    <string name="reason_swiped">kaydırıldı</string>
+    <string name="reason_clear_all">tümünü temizle</string>
+    <string name="reason_app_cancel">uygulama sildi</string>
+    <string name="reason_app_cancel_all">uygulama tümünü sildi</string>
+    <string name="reason_other">silindi (%1$d)</string>
+    <string name="export_no_response">Modül yanıt vermiyor, dışa aktarılacak liste yok</string>
+    <string name="export_failed">Dışa aktarılamadı: %1$s</string>
+    <string name="file_read_failed">Dosya okunamadı: %1$s</string>
+    <string name="file_no_entries">Dosyada geçerli girdi yok</string>
+    <string name="import_no_response">Modül yanıt vermiyor, içe aktarılamaz</string>
+    <string name="import_mode_merge">Birleştir: dosyadakiler eklenir, hiçbir şey çıkarılmaz</string>
+    <string name="import_mode_match">Eşleştir: dosyadaki uygulamaların ayarları dosyadakiyle aynı olur, diğer uygulamalara dokunulmaz</string>
+    <string name="import_mode_replace">Değiştir: liste dosyadakiyle aynı olur</string>
+    <string name="import_title">İçe aktar</string>
+    <string name="import_cancelled">İçe aktarma iptal edildi</string>
+    <string name="import_no_changes">Değişiklik yok</string>
+    <string name="import_add">Ekle: %1$s</string>
+    <string name="import_add_not_installed">Ekle: %1$s (yüklü değil)</string>
+    <string name="import_remove">Çıkar: %1$s</string>
+    <string name="import_none_selected">Seçili değişiklik yok</string>
+    <string name="app_search_hint">Ad ya da paket adı</string>
+    <string name="pick_app_title">Korunacak uygulama</string>
+    <string name="res_delete_blocked">Uygulama korunan bildirimlerini artık silemez</string>
+    <string name="res_delete_allowed">Uygulama kendi bildirimlerini yeniden silebilir</string>
+    <string name="res_imported">%1$d eklendi, %2$d çıkarıldı.</string>
+    <string name="res_not_installed">Uygulama bu cihazda yüklü değil</string>
+    <string name="res_started">Başlatıldı, açılış yayını gönderildi</string>
+    <string name="res_stopped_no_receiver">Zorla durduruldu; uygulamanın açılış alıcısı yok, kendisi açılmaz</string>
+    <string name="res_start_failed">Başlatılamadı: %1$s</string>
+    <string name="res_restore_failed">Geri getirilemedi, günlüğe bakın</string>
+    <string name="res_restored">Geri getirildi</string>
+    <string name="res_restored_title">Geri getirildi: %1$s</string>
+    <string name="res_nothing_saved">Bu uygulamanın saklanmış kalıcı bildirimi yok</string>
+    <string name="res_record_not_found">Kayıt bulunamadı (liste değişmiş olabilir, yenileyin)</string>
+    <plurals name="exported_entries">
+        <item quantity="one">%d girdi dışa aktarıldı</item>
+        <item quantity="other">%d girdi dışa aktarıldı</item>
+    </plurals>
+    <plurals name="import_file_entries">
+        <item quantity="one">Dosyada %d girdi var.</item>
+        <item quantity="other">Dosyada %d girdi var.</item>
+    </plurals>
+    <plurals name="import_invalid_lines">
+        <item quantity="one">%d geçersiz satır atlandı.</item>
+        <item quantity="other">%d geçersiz satır atlandı.</item>
+    </plurals>
+    <plurals name="import_current_entries">
+        <item quantity="one">Listede şu an %d girdi var.</item>
+        <item quantity="other">Listede şu an %d girdi var.</item>
+    </plurals>
+    <plurals name="import_changes">
+        <item quantity="one">Yapılacak değişiklikler (%d). Uygulanmasını istemediğin satırın işaretini kaldır.</item>
+        <item quantity="other">Yapılacak değişiklikler (%d). Uygulanmasını istemediğin satırın işaretini kaldır.</item>
+    </plurals>
+    <plurals name="res_resent">
+        <item quantity="one">%d bildirim yeniden gönderildi</item>
+        <item quantity="other">%d bildirim yeniden gönderildi</item>
+    </plurals>
+    <plurals name="res_invalid_skipped">
+        <item quantity="one">%d geçersiz girdi atlandı.</item>
+        <item quantity="other">%d geçersiz girdi atlandı.</item>
+    </plurals>
+    <plurals name="res_removed">
+        <item quantity="one">Listeden çıkarıldı, %d bildirim yeniden gönderildi</item>
+        <item quantity="other">Listeden çıkarıldı, %d bildirim yeniden gönderildi</item>
+    </plurals>
+    <string-array name="sort_options">
+        <item>Sıra: ada göre</item>
+        <item>Sıra: paket adına göre</item>
+        <item>Sıra: önce yüklü olanlar</item>
+    </string-array>
+    <string-array name="filter_options">
+        <item>Filtre: tümü</item>
+        <item>Filtre: silmeyi engelle açık</item>
+        <item>Filtre: kanal koruması olanlar</item>
+        <item>Filtre: yüklü olmayanlar</item>
+    </string-array>
+    <string-array name="theme_roles">
+        <item>Vurgu</item>
+        <item>Arka plan</item>
+        <item>Kart</item>
+        <item>Metin</item>
+    </string-array>
+</resources>

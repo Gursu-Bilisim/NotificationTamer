@@ -11,8 +11,29 @@ android {
         // Android 9 (API 28) ve sonrası. Kancalar sürüme göre yol seçer; OKUBENI'ye bakın.
         minSdk = 28
         targetSdk = 34
-        versionCode = 21
-        versionName = '0.19.1'
+        // Çevirisi olan diller (dil menüsü için): kaynak dili İngilizce ve res/values-*/strings.xml
+        // bulunan her klasör. values-tr -> tr, values-pt-rBR -> pt-BR, values-b+sr+Latn -> sr-Latn.
+        def diller = ['en']
+        file('src/main/res').eachDirMatch(~/values-.+/) { d ->
+            if (new File(d, 'strings.xml').exists()) {
+                def q = d.name.substring('values-'.length())
+                diller << (q.startsWith('b+') ? q.substring(2).replace('+', '-')
+                        : q.replaceFirst(/-r([A-Z]{2})$/, '-$1'))
+            }
+        }
+        buildConfigField 'String[]', 'DILLER',
+                '{' + diller.unique().sort().collect { '"' + it + '"' }.join(', ') + '}'
+        versionCode = 22
+        versionName = '0.20.0'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // Android 13+ sistem ayarlarındaki uygulama dili listesi çevirilerden üretilir.
+    androidResources {
+        generateLocaleConfig = true
     }
 
     buildTypes {

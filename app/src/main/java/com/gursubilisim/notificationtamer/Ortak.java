@@ -5,7 +5,7 @@ final class Ortak {
     private Ortak() {}
 
     /** Kancanın sürümü; uygulama ile kanca uyuşmazsa ekranda görünür. */
-    static final int SURUM = 16;
+    static final int SURUM = 17;
 
     /** Komut yayınlarını göndermek için gereken imza izni. */
     static final String IZIN = "com.gursubilisim.notificationtamer.permission.COMMAND";
@@ -76,6 +76,38 @@ final class Ortak {
     static final String YANIT_KAYIT_HAFIF = "kayit_hafif";
     static final String YANIT_KAYIT_KALICI = "kayit_kalici";
     static final String YANIT_GUNLUK = "gunluk";
+
+    /**
+     * Komut sonuçları dilden bağımsız gönderilir: SONUC_ONEKI, kod, sonra her değer için AYRAC ve değer.
+     * Uygulama bunu kendi dilindeki metne çevirir (AnaEtkinlik.sonucYazisi). Önekle başlamayan sonuç
+     * (beklenmeyen hata) olduğu gibi gösterilir.
+     */
+    static final char SONUC_ONEKI = '\u001E';
+    static final char AYRAC = '\u001F';
+    /** Değer: yeniden gönderilen bildirim sayısı. */
+    static final String S_YENIDEN_GONDERILDI = "resent";
+    static final String S_SILME_ENGELLENDI = "delete_blocked";
+    static final String S_SILME_SERBEST = "delete_allowed";
+    /** Değerler: eklenen, çıkarılan, geçersiz, yeniden gönderilen. */
+    static final String S_ICE_AKTARILDI = "imported";
+    static final String S_YUKLU_DEGIL = "not_installed";
+    static final String S_BASLATILDI = "started";
+    static final String S_ALICI_YOK = "no_receiver";
+    /** Değer: hata. */
+    static final String S_BASLATILAMADI = "start_failed";
+    static final String S_GERI_GETIRILEMEDI = "restore_failed";
+    /** Değer: bildirimin başlığı (boş olabilir). */
+    static final String S_GERI_GETIRILDI = "restored";
+    static final String S_SAKLI_YOK = "nothing_saved";
+    /** Değer: yeniden gönderilen bildirim sayısı. */
+    static final String S_CIKARILDI = "removed";
+    static final String S_KAYIT_YOK = "record_not_found";
+
+    static String sonuc(String kod, Object... degerler) {
+        StringBuilder b = new StringBuilder().append(SONUC_ONEKI).append(kod);
+        for (Object d : degerler) b.append(AYRAC).append(d);
+        return b.toString();
+    }
 
     /** Kanca yanıt verdiğinde sonuç kodu; yanıt yoksa 0 kalır. */
     static final int SONUC_TAMAM = 1;

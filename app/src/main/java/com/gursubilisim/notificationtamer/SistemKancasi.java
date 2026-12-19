@@ -129,10 +129,10 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         try {
             nmsSinifi = XposedHelpers.findClass(NMS_SINIFI, yukleyici);
         } catch (Throwable t) {
-            yaz("NotificationManagerService bulunamadı: " + t);
+            yaz("NotificationManagerService not found: " + t);
             return;
         }
-        yaz("Sistem sürecine yüklendi, sürüm " + Ortak.SURUM);
+        yaz("Loaded into system_server, version " + Ortak.SURUM);
 
         kancaDuzelt(nmsSinifi);
         kancaKaydirilamaz(nmsSinifi);
@@ -181,7 +181,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                                     onceki = sonGonderimler.put(anahtar, imza);
                                 }
                                 if (!imza.equals(onceki)) {
-                                    yaz("Uygulama gönderdi: " + paket + " id=" + id + " "
+                                    yaz("App posted: " + paket + " id=" + id + " "
                                             + ozetle(n));
                                 }
                             }
@@ -190,7 +190,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             ozet("fixNotification", s.size());
         } catch (Throwable t) {
             ozet("fixNotification", 0);
-            yaz("fixNotification kancası kurulamadı: " + t);
+            yaz("fixNotification hook failed: " + t);
         }
     }
 
@@ -216,14 +216,14 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             if (s.isEmpty() && android.os.Build.VERSION.SDK_INT < 34) {
                 synchronized (kancaOzeti) {
                     if (kancaOzeti.length() > 0) kancaOzeti.append('\n');
-                    kancaOzeti.append("– canBeNonDismissible (Android 14 öncesinde yok, gerekmez)");
+                    kancaOzeti.append("– canBeNonDismissible (absent before Android 14, not needed)");
                 }
             } else {
                 ozet("canBeNonDismissible", s.size());
             }
         } catch (Throwable t) {
             ozet("canBeNonDismissible", 0);
-            yaz("canBeNonDismissible kancası kurulamadı: " + t);
+            yaz("canBeNonDismissible hook failed: " + t);
         }
     }
 
@@ -247,7 +247,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             }
             if (secilen == null) {
                 ozet("cancelNotificationLocked", 0);
-                yaz("cancelNotificationLocked beklenen biçimde bulunamadı");
+                yaz("cancelNotificationLocked not found in the expected form");
                 return;
             }
             XposedBridge.hookMethod(secilen, new XC_MethodHook() {
@@ -268,20 +268,20 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                                 // Uygulamanın kendi sildiği kalıcı bildirim de geri getirilebilsin.
                                 kaydet(sbn.clone(), neden);
                             } else {
-                                yaz("Silindi (neden " + nedenAdi(neden) + "): "
+                                yaz("Removed (reason " + nedenAdi(neden) + "): "
                                         + sbn.getPackageName() + " id=" + sbn.getId() + " "
                                         + ozetle(bil));
                             }
                         }
                     } catch (Throwable t) {
-                        yaz("Silinen bildirim işlenemedi: " + t);
+                        yaz("Could not process removed notification: " + t);
                     }
                 }
             });
             ozet("cancelNotificationLocked/" + secilen.getParameterTypes().length, 1);
         } catch (Throwable t) {
             ozet("cancelNotificationLocked", 0);
-            yaz("cancelNotificationLocked kancası kurulamadı: " + t);
+            yaz("cancelNotificationLocked hook failed: " + t);
         }
     }
 
@@ -322,24 +322,24 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                     int durum = silmeDurumu(paket, etiket, id);
                     if (durum == SILME_HEDEF_YOK) return;
                     if (durum == SILME_KANALDA_BASKASI_VAR) {
-                        yaz("Uygulamanın silmesine izin verildi, aynı kanalda daha yeni korunan "
-                                + "bildirim var: " + paket + " id=" + id);
+                        yaz("App removal allowed, a newer protected notification exists in the "
+                                + "same channel: " + paket + " id=" + id);
                         return;
                     }
                     try {
                         if (!silmeKosulunuDaralt(is)) return;
                     } catch (Throwable t) {
-                        yaz("Uygulamanın silmesi engellenemedi (" + paket + "): " + t);
+                        yaz("Could not block app removal (" + paket + "): " + t);
                         return;
                     }
-                    yaz("Uygulamanın silmesi korunanlarda engellendi (neden " + nedenAdi(neden)
+                    yaz("App removal blocked (reason " + nedenAdi(neden)
                             + "): " + paket + " id=" + id);
                 }
             });
             ozet("CancelNotificationRunnable.run", 1);
         } catch (Throwable t) {
             ozet("CancelNotificationRunnable.run", 0);
-            yaz("CancelNotificationRunnable.run kancası kurulamadı: " + t);
+            yaz("CancelNotificationRunnable.run hook failed: " + t);
         }
 
         // Tümü: cancelAllNotificationsInt
@@ -365,20 +365,20 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                         if (!silinemezMi(paket)) return;
                         param.args[bayrakSira] = (Integer) param.args[bayrakSira]
                                 | BAYRAK_KAYDIRILAMAZ;
-                        yaz("Uygulamanın silmesi korunanlarda engellendi (neden "
+                        yaz("App removal blocked (reason "
                                 + nedenAdi(neden) + "): " + paket
-                                + (kimlikSira >= 0 ? " id=" + param.args[kimlikSira] : " tümü"));
+                                + (kimlikSira >= 0 ? " id=" + param.args[kimlikSira] : " all"));
                     }
                 });
                 kurulan++;
                 ozet(m.getName() + "/" + p.length, 1);
             } catch (Throwable t) {
-                yaz(m.getName() + " kancası kurulamadı: " + t);
+                yaz(m.getName() + " hook failed: " + t);
             }
         }
         if (kurulan == 0) {
             ozet("cancelAllNotificationsInt", 0);
-            yaz("cancelAllNotificationsInt beklenen biçimde bulunamadı");
+            yaz("cancelAllNotificationsInt not found in the expected form");
         }
     }
 
@@ -496,7 +496,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             ozet("onBootPhase", s.size());
         } catch (Throwable t) {
             ozet("onBootPhase", 0);
-            yaz("onBootPhase kancası kurulamadı: " + t);
+            yaz("onBootPhase hook failed: " + t);
         }
     }
 
@@ -537,7 +537,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         kuyrugaAlMetodu = m;
         if (m == null) {
             ozet("enqueueNotificationInternal", 0);
-            yaz("enqueueNotificationInternal bulunamadı; geri getirme çalışmaz");
+            yaz("enqueueNotificationInternal not found; restore will not work");
         } else {
             ozet("enqueueNotificationInternal/" + kuyrukBicimi, 1);
         }
@@ -569,9 +569,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                         new Handler(is.getLooper()));
             }
             aliciKayitli = true;
-            yaz("Komut alıcısı kaydedildi");
+            yaz("Command receiver registered");
         } catch (Throwable t) {
-            yaz("Komut alıcısı kaydedilemedi: " + t);
+            yaz("Could not register command receiver: " + t);
         }
     }
 
@@ -585,13 +585,13 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 if (Ortak.KOMUT_KORUNAN_EKLE.equals(komut) && bosDegil(paket)) {
                     korunanDegistir(paket, true);
                     setResultData(silinemezGirdisi
-                            ? "Uygulama korunan bildirimlerini artık silemez"
-                            : yenidenGonder(paket) + " bildirim yeniden gönderildi");
+                            ? Ortak.sonuc(Ortak.S_SILME_ENGELLENDI)
+                            : Ortak.sonuc(Ortak.S_YENIDEN_GONDERILDI, yenidenGonder(paket)));
                 } else if (Ortak.KOMUT_KORUNAN_CIKAR.equals(komut) && bosDegil(paket)) {
                     korunanDegistir(paket, false);
                     setResultData(silinemezGirdisi
-                            ? "Uygulama kendi bildirimlerini yeniden silebilir"
-                            : yenidenGonder(paket) + " bildirim yeniden gönderildi");
+                            ? Ortak.sonuc(Ortak.S_SILME_SERBEST)
+                            : Ortak.sonuc(Ortak.S_YENIDEN_GONDERILDI, yenidenGonder(paket)));
                 } else if (Ortak.KOMUT_ICE_AKTAR.equals(komut)) {
                     setResultData(iceAktar(niyet.getStringArrayExtra(Ortak.EK_EKLENECEK),
                             niyet.getStringArrayExtra(Ortak.EK_CIKARILACAK)));
@@ -611,7 +611,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 setResultExtras(yanit);
                 setResultCode(Ortak.SONUC_TAMAM);
             } catch (Throwable t) {
-                yaz(komut + " komutu başarısız: " + t);
+                yaz("Command " + komut + " failed: " + t);
                 setResultData(String.valueOf(t));
                 setResultCode(Ortak.SONUC_HATA);
             }
@@ -670,7 +670,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             boolean degisti = ekle ? korunanlar.add(paket) : korunanlar.remove(paket);
             if (degisti) {
                 korunanlariKaydet();
-                yaz((ekle ? "Korunanlara eklendi: " : "Korunanlardan çıkarıldı: ") + paket);
+                yaz((ekle ? "Added to protected: " : "Removed from protected: ") + paket);
             }
         }
     }
@@ -702,17 +702,15 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             }
             if (!eklenen.isEmpty() || !cikarilan.isEmpty()) korunanlariKaydet();
         }
-        yaz("İçe aktarıldı: " + eklenen.size() + " eklendi " + eklenen + ", " + cikarilan.size()
-                + " çıkarıldı " + cikarilan + (gecersiz > 0 ? ", " + gecersiz + " geçersiz atlandı" : ""));
+        yaz("Imported: " + eklenen.size() + " added " + eklenen + ", " + cikarilan.size()
+                + " removed " + cikarilan + (gecersiz > 0 ? ", " + gecersiz + " invalid skipped" : ""));
         int gonderilen = 0;
         List<String> degisen = new ArrayList<>(eklenen);
         degisen.addAll(cikarilan);
         for (String g : degisen) {
             if (!g.startsWith(ONEK_SILINEMEZ)) gonderilen += yenidenGonder(g);
         }
-        return eklenen.size() + " eklendi, " + cikarilan.size() + " çıkarıldı"
-                + (gecersiz > 0 ? ", " + gecersiz + " geçersiz atlandı" : "")
-                + (gonderilen > 0 ? "; " + gonderilen + " bildirim yeniden gönderildi" : "");
+        return Ortak.sonuc(Ortak.S_ICE_AKTARILDI, eklenen.size(), cikarilan.size(), gecersiz, gonderilen);
     }
 
     /** korunanlar kilidi tutulurken çağrılır. */
@@ -735,15 +733,15 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 String p = satir.trim();
                 if (!p.isEmpty()) korunanlar.add(p);
             }
-            yaz("Korunanlar yüklendi: " + korunanlar);
+            yaz("Protected list loaded: " + korunanlar);
         } catch (Throwable t) {
-            yaz("Korunanlar dosyası okunamadı: " + t);
+            yaz("Could not read protected list file: " + t);
             return;
         }
         if (tasi) {
             korunanlariKaydet();
-            yaz("Eski liste " + ESKI_KORUNANLAR_DOSYASI + " dosyasından " + KORUNANLAR_DOSYASI
-                    + " dosyasına taşındı (eski dosya yerinde bırakıldı)");
+            yaz("Old list moved from " + ESKI_KORUNANLAR_DOSYASI + " to " + KORUNANLAR_DOSYASI
+                    + " (old file left in place)");
         }
     }
 
@@ -759,7 +757,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             dosya.finishWrite(c);
         } catch (Throwable t) {
             if (c != null) dosya.failWrite(c);
-            yaz("Korunanlar dosyası yazılamadı: " + t);
+            yaz("Could not write protected list file: " + t);
         }
     }
 
@@ -805,12 +803,12 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         try {
             baglam.getPackageManager().getApplicationInfo(paket, 0);
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            return "Uygulama bu cihazda yüklü değil";
+            return Ortak.sonuc(Ortak.S_YUKLU_DEGIL);
         }
         try {
             android.app.ActivityManager am = baglam.getSystemService(android.app.ActivityManager.class);
             XposedHelpers.callMethod(am, "forceStopPackage", paket);
-            yaz("Başlat: " + paket + " zorla durduruldu");
+            yaz("Start: " + paket + " force stopped");
             android.content.pm.PackageManager pm = baglam.getPackageManager();
             int uid = pm.getApplicationInfo(paket, 0).uid;
             android.os.UserHandle kullanici = android.os.UserHandle.getUserHandleForUid(uid);
@@ -828,14 +826,13 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 }
                 alici += alicilar.size();
                 baglam.sendBroadcastAsUser(niyet, kullanici);
-                yaz("Başlat: " + eylem.substring(eylem.lastIndexOf('.') + 1) + " gönderildi, "
-                        + alicilar.size() + " alıcı" + adlar);
+                yaz("Start: " + eylem.substring(eylem.lastIndexOf('.') + 1) + " sent, "
+                        + alicilar.size() + " receiver(s)" + adlar);
             }
-            return alici > 0 ? "Başlatıldı, açılış yayını gönderildi"
-                    : "Zorla durduruldu; uygulamanın açılış alıcısı yok, kendisi açılmaz";
+            return Ortak.sonuc(alici > 0 ? Ortak.S_BASLATILDI : Ortak.S_ALICI_YOK);
         } catch (Throwable t) {
-            yaz("Başlat başarısız (" + paket + "): " + t);
-            return "Başlatılamadı: " + t;
+            yaz("Start failed (" + paket + "): " + t);
+            return Ortak.sonuc(Ortak.S_BASLATILAMADI, t);
         }
     }
 
@@ -852,12 +849,12 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             }
             boolean kanalda = kanalKorunuyorMu(paket, bil.getChannelId());
             if (!kaliciMi(bil.flags) && !kanalda) continue;
-            if (!kuyrugaAl(k.sbn, kaliciMi(bil.flags))) return "Geri getirilemedi, günlüğe bakın";
-            yaz("Son bildirim geri getirildi: " + paket + " id=" + k.sbn.getId()
-                    + (k.hafif ? " (hafif kopya)" : ""));
-            return "Geri getirildi: " + metinAl(bil.extras, Notification.EXTRA_TITLE);
+            if (!kuyrugaAl(k.sbn, kaliciMi(bil.flags))) return Ortak.sonuc(Ortak.S_GERI_GETIRILEMEDI);
+            yaz("Last notification restored: " + paket + " id=" + k.sbn.getId()
+                    + (k.hafif ? " (light copy)" : ""));
+            return Ortak.sonuc(Ortak.S_GERI_GETIRILDI, metinAl(bil.extras, Notification.EXTRA_TITLE));
         }
-        return "Bu uygulamanın saklanmış kalıcı bildirimi yok";
+        return Ortak.sonuc(Ortak.S_SAKLI_YOK);
     }
 
     /**
@@ -896,7 +893,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         for (String g : silinecek) korunanDegistir(g, false);
         // Kalıcı bildirimlerdeki FLAG_NO_DISMISS kalksın diye yeniden gönder.
         int sayi = yenidenGonder(paket);
-        return "Listeden çıkarıldı, " + sayi + " bildirim yeniden gönderildi";
+        return Ortak.sonuc(Ortak.S_CIKARILDI, sayi);
     }
 
     /** Korunan her paketin bildirim kanalları: paket -> ["kimlik\nad", ...]. */
@@ -936,12 +933,12 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                     }
                     b.putStringArray(paket, ogeler.toArray(new String[0]));
                 } catch (Throwable t) {
-                    yaz("Kanallar okunamadı (" + paket + "): " + t);
+                    yaz("Could not read channels (" + paket + "): " + t);
                 }
             }
             b.putStringArray(Ortak.YANIT_YUKLU_OLMAYANLAR, yukluOlmayanlar.toArray(new String[0]));
         } catch (Throwable t) {
-            yaz("Kanallar okunamadı: " + t);
+            yaz("Could not read channels: " + t);
         }
         return b;
     }
@@ -954,9 +951,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             kayitlar.addLast(new Kayit("t" + (sonrakiKimlik++), sbn,
                     System.currentTimeMillis(), false, neden));
         }
-        yaz((neden == NEDEN_KAYDIRMA ? "Kaydırıldı: "
-                : neden == NEDEN_TUMUNU_SIL ? "Tümünü temizle: "
-                : "Saklandı (neden " + nedenAdi(neden) + "): ")
+        yaz((neden == NEDEN_KAYDIRMA ? "Swiped: "
+                : neden == NEDEN_TUMUNU_SIL ? "Clear all: "
+                : "Saved (reason " + nedenAdi(neden) + "): ")
                 + sbn.getPackageName() + " id=" + sbn.getId()
                 + (sbn.getTag() != null ? " tag=" + sbn.getTag() : "")
                 + " " + ozetle(sbn.getNotification()));
@@ -1005,13 +1002,13 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 sonuc.add(new Kayit("a" + anahtar, sbn, sbn.getPostTime(), true, neden));
             }
         } catch (Throwable t) {
-            yaz("Bildirim geçmişi okunamadı: " + t);
+            yaz("Could not read notification history: " + t);
         }
         return sonuc;
     }
 
     private static String geriGetir(String kimlik) {
-        if (kimlik == null) return "Kimlik yok";
+        if (kimlik == null) return Ortak.sonuc(Ortak.S_KAYIT_YOK);
         Kayit bulunan = null;
         for (Kayit k : tumKayitlar()) {
             if (k.kimlik.equals(kimlik)) {
@@ -1019,13 +1016,13 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 break;
             }
         }
-        if (bulunan == null) return "Kayıt bulunamadı (liste değişmiş olabilir, yenileyin)";
+        if (bulunan == null) return Ortak.sonuc(Ortak.S_KAYIT_YOK);
         if (!kuyrugaAl(bulunan.sbn, kaliciMi(bulunan.sbn.getNotification().flags))) {
-            return "Geri getirilemedi, günlüğe bakın";
+            return Ortak.sonuc(Ortak.S_GERI_GETIRILEMEDI);
         }
-        yaz("Geri getirildi: " + bulunan.sbn.getPackageName() + " id=" + bulunan.sbn.getId()
-                + (bulunan.hafif ? " (hafif kopya)" : ""));
-        return "Geri getirildi";
+        yaz("Restored: " + bulunan.sbn.getPackageName() + " id=" + bulunan.sbn.getId()
+                + (bulunan.hafif ? " (light copy)" : ""));
+        return Ortak.sonuc(Ortak.S_GERI_GETIRILDI, "");
     }
 
     /**
@@ -1038,7 +1035,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
      */
     private static boolean kuyrugaAl(StatusBarNotification sbn, boolean kaliciYap) {
         if (nms == null || kuyrugaAlMetodu == null) {
-            yaz("Kuyruğa alınamıyor: servis ya da metot yok");
+            yaz("Cannot enqueue: service or method missing");
             return false;
         }
         Notification n = sbn.getNotification().clone();
@@ -1046,7 +1043,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             n.flags |= Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR;
             n.flags &= ~Notification.FLAG_AUTO_CANCEL;
         }
-        yaz("Kuyruğa alınıyor: " + sbn.getPackageName() + " " + ozetle(n));
+        yaz("Enqueuing: " + sbn.getPackageName() + " " + ozetle(n));
         bizGonderiyoruz.set(true);
         try {
             Object[] temel = {sbn.getPackageName(), sbn.getOpPkg(), sbn.getUid(), ilkPid(sbn),
@@ -1069,9 +1066,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             kuyrugaAlMetodu.invoke(nms, argumanlar);
             return true;
         } catch (java.lang.reflect.InvocationTargetException e) {
-            yaz("Kuyruğa alma hatası (" + sbn.getPackageName() + "): " + e.getCause());
+            yaz("Enqueue error (" + sbn.getPackageName() + "): " + e.getCause());
         } catch (Throwable t) {
-            yaz("Kuyruğa alma hatası (" + sbn.getPackageName() + "): " + t);
+            yaz("Enqueue error (" + sbn.getPackageName() + "): " + t);
         } finally {
             bizGonderiyoruz.set(false);
         }
@@ -1126,23 +1123,23 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     /** Günlük için: bayraklar, özel görünümler ve metin alanları. */
     private static String ozetle(Notification n) {
         StringBuilder sb = new StringBuilder();
-        sb.append("bayrak=0x").append(Integer.toHexString(n.flags)).append(" [");
+        sb.append("flags=0x").append(Integer.toHexString(n.flags)).append(" [");
         if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) sb.append(" ONGOING");
         if ((n.flags & Notification.FLAG_NO_CLEAR) != 0) sb.append(" NO_CLEAR");
         if ((n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0) sb.append(" FGS");
         if ((n.flags & Notification.FLAG_AUTO_CANCEL) != 0) sb.append(" AUTO_CANCEL");
         if ((n.flags & BAYRAK_KAYDIRILAMAZ) != 0) sb.append(" NO_DISMISS");
         sb.append(" ]");
-        sb.append(" kanal=").append(n.getChannelId());
-        sb.append(" contentView=").append(n.contentView != null ? "var" : "yok");
-        sb.append(" bigContentView=").append(n.bigContentView != null ? "var" : "yok");
+        sb.append(" channel=").append(n.getChannelId());
+        sb.append(" contentView=").append(n.contentView != null ? "yes" : "no");
+        sb.append(" bigContentView=").append(n.bigContentView != null ? "yes" : "no");
         Bundle e = n.extras;
         if (e != null) {
-            sb.append(" baslik=\"").append(metinAl(e, Notification.EXTRA_TITLE)).append('"');
-            sb.append(" metin=\"").append(metinAl(e, Notification.EXTRA_TEXT)).append('"');
-            sb.append(" altMetin=\"").append(metinAl(e, Notification.EXTRA_SUB_TEXT)).append('"');
+            sb.append(" title=\"").append(metinAl(e, Notification.EXTRA_TITLE)).append('"');
+            sb.append(" text=\"").append(metinAl(e, Notification.EXTRA_TEXT)).append('"');
+            sb.append(" subText=\"").append(metinAl(e, Notification.EXTRA_SUB_TEXT)).append('"');
             String sablon = e.getString(Notification.EXTRA_TEMPLATE);
-            if (sablon != null) sb.append(" sablon=").append(sablon);
+            if (sablon != null) sb.append(" template=").append(sablon);
         }
         return sb.toString();
     }
@@ -1211,7 +1208,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         synchronized (kancaOzeti) {
             if (kancaOzeti.length() > 0) kancaOzeti.append('\n');
             kancaOzeti.append(sayi > 0 ? "✓ " : "✗ ").append(kanca);
-            if (sayi > 1) kancaOzeti.append(" (").append(sayi).append(" metot)");
+            if (sayi > 1) kancaOzeti.append(" (").append(sayi).append(" methods)");
         }
     }
 

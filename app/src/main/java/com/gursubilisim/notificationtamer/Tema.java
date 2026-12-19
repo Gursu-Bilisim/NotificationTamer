@@ -44,7 +44,6 @@ final class Tema {
     static final int MOD_SISTEM = 0, MOD_ACIK = 1, MOD_KOYU = 2;
     static final int KAYNAK_SISTEM = 0, KAYNAK_OZEL = 1;
 
-    static final String[] ROL_ADLARI = {"Vurgu", "Arka plan", "Kart", "Metin"};
     static final int VURGU = 0, ARKA_PLAN = 1, KART = 2, METIN = 3;
 
     private static final String AYARLAR = "tema";

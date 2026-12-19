@@ -50,7 +50,7 @@ Eski sürümlerde `FLAG_NO_DISMISS` (0x2000) yok; modül bu biti yalnızca kendi
 1. APK'yı derleyin (aşağıda) ve telefona kurun.
 2. LSPosed > Modüller > Notification Tamer: etkinleştirin, kapsamda **Sistem Çerçevesi** seçili olsun.
 3. Telefonu yeniden başlatın. Kancalar system_server açılırken kurulur; uygulamayı açıp kapatmak yetmez.
-4. Notification Tamer'ı açın. Üst barda "Modül etkin (sürüm 16)" yazmalı.
+4. Notification Tamer'ı açın. Üst barda "Modül etkin (sürüm 17)" yazmalı.
 5. Uygulama ekle ile korunacak uygulamayı seçin. O anda gösterilen kalıcı bildirimleri sessizce
    yeniden gönderilir ve bayrağı alır; kaydırmayı deneyerek doğrulayın.
 
@@ -62,7 +62,7 @@ için taşınmaz.
 
 ## Ekran
 
-- **Üst bar:** başlığın altında modülün durumu ("Modül etkin (sürüm 16)"; yanıt yoksa ya da sürüm uyuşmuyorsa
+- **Üst bar:** başlığın altında modülün durumu ("Modül etkin (sürüm 17)"; yanıt yoksa ya da sürüm uyuşmuyorsa
   ayrıca içeriğin üstünde açıklama). Altında iki sekme: Korunanlar ve Silinen bildirimler (sayılarıyla; son
   seçilen sekme saklanır). Yenile ve Uygulama ekle (+) simgeleri; menüde (⋮) Dışa aktar, İçe aktar, Tema, Günlük ve kancalar, Hakkında.
   Günlük penceresinde Kopyala düğmesi kancaların durumunu ve günlüğü panoya alır.
@@ -105,9 +105,23 @@ için taşınmaz.
   Hafif kopya yazanlar modülden değil sistemin bildirim geçmişinden gelir (Ayarlar > Bildirimler >
   Bildirim geçmişi açıksa). Bu kopyalarda büyük simge ve özel görünüm yoktur. Modül kurulmadan
   önce kaydırılan bir bildirime yalnızca bu yoldan ulaşılabilir.
+- **Dil (menüde):** sistem dili ya da çevirisi olan dillerden biri; dil adları kendi dillerinde yazar. Android 13
+  ve sonrasında seçim sistemin uygulama dili ayarına yazılır (Ayarlar > Uygulamalar > Notification Tamer > Dil
+  bölümünde de görünür); daha eskilerde uygulamanın ayarlarında saklanır. Kaynak dil İngilizce: çevirisi olmayan
+  dizeler İngilizce görünür. Sağdan sola yazılan diller için düzen aynalanır.
 - **Hakkında (menüde):** sürüm, kanca sürümü, Gürsu Bilişim ve GitHub deposu bağlantıları, lisans.
 - **Günlük ve kancalar (menüde):** her kancanın kurulup kurulmadığı (✓ / ✗) ve kancalanan metodun parametre
   sayısı; altında son 200 olay. Aynı satırlar LSPosed günlüğünde `NotificationTamer:` önekiyle de var.
+  Günlük ve kanca özeti arayüz dilinden bağımsız olarak İngilizcedir; hata raporlarını herkes okuyabilsin diye.
+
+## Çeviriler
+
+- `app/src/main/res/values/strings.xml`: kaynak dil (İngilizce).
+- `app/src/main/res/values-<dil>/strings.xml`: her çeviri (`values-tr` Türkçe). Weblate yeni dilleri bu biçimde ekler.
+- Dil menüsündeki liste derlemede bu klasörlerden çıkarılır (`BuildConfig.DILLER`); Android 13+ dil ayarı listesi de
+  (`generateLocaleConfig`). Yeni çeviri dosyası kod değişikliği gerektirmez.
+- Kanca, komut sonuçlarını metin olarak değil kod olarak döndürür (`Ortak.sonuc`); uygulama bunları seçili dilde yazar.
+- Dışa aktarılan liste dosyasının açıklama satırları her zaman İngilizcedir (dosya cihazlar arasında taşınır).
 
 ## Kancalar
 
@@ -248,6 +262,9 @@ Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https:
   (eski liste ilk açılışta taşınır); kanca sürümü 16; GPL-3.0 lisansı; Hakkında penceresi. Durum çubuğu, üst bar
   ve sekmeler kart renginde başlık bloğu; sekmeler ayrı tonlarda, aralarında ve üst barla aralarında çizgi.
 - 0.19.1: koyu görünümün varsayılan kart rengi #121212.
+- 0.20.0: çoklu dil altyapısı. Bütün arayüz metinleri kaynak dosyalarında (İngilizce kaynak, Türkçe çeviri);
+  menüde Dil; Android 13+ sistem uygulama dili ayarı; sağdan sola dil desteği; kanca günlüğü İngilizce; kanca
+  sonuçları dilden bağımsız kodlarla. Dışa aktarma dosyasının adı `notificationtamer-list.txt`. Kanca sürümü 17 (sonuç kodları ve İngilizce günlük için yeniden başlatma gerekir).
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve

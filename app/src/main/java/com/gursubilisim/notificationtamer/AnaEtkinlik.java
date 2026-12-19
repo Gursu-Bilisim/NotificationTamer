@@ -52,7 +52,6 @@ import java.util.TreeMap;
  */
 public class AnaEtkinlik extends Activity {
 
-    private static final Locale TURKCE = new Locale("tr", "TR");
 
     /** Yalnızca modül yanıt vermediğinde ya da sürüm uyuşmadığında görünen uyarı. */
     private TextView uyariMetni;
@@ -78,11 +77,6 @@ public class AnaEtkinlik extends Activity {
     private Bundle sonSistemKanallari;
     private Set<String> sonYukluOlmayanlar = new HashSet<>();
 
-    private static final String[] SIRALAMALAR = {
-            "Sıra: ada göre", "Sıra: paket adına göre", "Sıra: önce yüklü olanlar"};
-    private static final String[] FILTRELER = {
-            "Filtre: tümü", "Filtre: silmeyi engelle açık", "Filtre: kanal koruması olanlar",
-            "Filtre: yüklü olmayanlar"};
 
     private static final int MENU_YENILE = 1;
     private static final int MENU_EKLE = 2;
@@ -91,6 +85,7 @@ public class AnaEtkinlik extends Activity {
     private static final int MENU_GUNLUK = 5;
     private static final int MENU_TEMA = 6;
     private static final int MENU_HAKKINDA = 7;
+    private static final int MENU_DIL = 8;
     /** Korunanlar listesinde kartı olan paketler; Silinen listesindeki düğme için. */
     private Set<String> korunanPaketler = new HashSet<>();
     /** Kancanın son bildirdiği korunanlar listesi; dışa aktarılan bu. */
@@ -98,6 +93,17 @@ public class AnaEtkinlik extends Activity {
 
     private static final int ISTEK_DISA_AKTAR = 1;
     private static final int ISTEK_ICE_AKTAR = 2;
+
+    /** Android 12 ve öncesinde uygulama içi dil seçimi bu bağlamla uygulanır (Dil sınıfı). */
+    @Override
+    protected void attachBaseContext(Context taban) {
+        super.attachBaseContext(Dil.uygula(taban));
+    }
+
+    /** Arayüzün şu anki dili: sıralama, arama ve tarih biçimi buna göre. */
+    private Locale yerel() {
+        return getResources().getConfiguration().getLocales().get(0);
+    }
 
     @Override
     protected void onCreate(Bundle kayitliDurum) {
@@ -128,8 +134,8 @@ public class AnaEtkinlik extends Activity {
         ayrac.setSize(dp(1), 1);
         sekmeler.setDividerDrawable(ayrac);
         sekmeler.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
-        sekmeKorunan = sekme("Korunanlar");
-        sekmeSilinen = sekme("Silinen bildirimler");
+        sekmeKorunan = sekme(getString(R.string.tab_protected));
+        sekmeSilinen = sekme(getString(R.string.tab_deleted));
         sekmeler.addView(sekmeKorunan, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         sekmeler.addView(sekmeSilinen, new LinearLayout.LayoutParams(0,
@@ -138,7 +144,7 @@ public class AnaEtkinlik extends Activity {
         kok.addView(baslikAlti);
 
         uyariMetni = new TextView(this);
-        uyariMetni.setPadding(bosluk, dp(8), bosluk, dp(8));
+        uyariMetni.setPaddingRelative(bosluk, dp(8), bosluk, dp(8));
         uyariMetni.setVisibility(View.GONE);
         kok.addView(uyariMetni);
 
@@ -147,7 +153,7 @@ public class AnaEtkinlik extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout icerik = new LinearLayout(this);
         icerik.setOrientation(LinearLayout.VERTICAL);
-        icerik.setPadding(bosluk, dp(8), bosluk, bosluk);
+        icerik.setPaddingRelative(bosluk, dp(8), bosluk, bosluk);
         kaydirma.addView(icerik);
 
         // ---- Korunanlar sekmesi
@@ -155,14 +161,11 @@ public class AnaEtkinlik extends Activity {
         korunan.setOrientation(LinearLayout.VERTICAL);
         korunanBolumu = korunan;
         icerik.addView(korunan);
-        korunan.addView(aciklama("Kalıcı bildirimler: uygulamanın kalıcı bildirimleri kaydırılamaz. "
-                + "Kanal: o kanaldaki her bildirim kalıcı yapılır, kaydırılamaz ve dokununca kapanmaz. "
-                + "Silmeyi engelle: uygulama korunan bildirimini kendisi kaldıramaz, yalnızca "
-                + "güncelleyebilir. Ayrıntılar için uygulamanın adına dokunun."));
+        korunan.addView(aciklama(getString(R.string.protected_help)));
 
         // Arama ve filtre çubuğu: yalnızca bu listenin görünümünü değiştirir.
         aramaKutusu = new EditText(this);
-        aramaKutusu.setHint("Ara: ad, paket ya da kanal");
+        aramaKutusu.setHint(R.string.search_hint);
         aramaKutusu.setSingleLine(true);
         aramaKutusu.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
@@ -172,8 +175,8 @@ public class AnaEtkinlik extends Activity {
         korunan.addView(aramaKutusu);
         LinearLayout secimler = new LinearLayout(this);
         secimler.setOrientation(LinearLayout.HORIZONTAL);
-        siralamaSecici = secici(SIRALAMALAR, "siralama");
-        filtreSecici = secici(FILTRELER, "filtre");
+        siralamaSecici = secici(getResources().getStringArray(R.array.sort_options), "siralama");
+        filtreSecici = secici(getResources().getStringArray(R.array.filter_options), "filtre");
         secimler.addView(siralamaSecici, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         secimler.addView(filtreSecici, new LinearLayout.LayoutParams(0,
@@ -189,20 +192,17 @@ public class AnaEtkinlik extends Activity {
         silinen.setOrientation(LinearLayout.VERTICAL);
         silinenBolumu = silinen;
         icerik.addView(silinen);
-        silinen.addView(aciklama("Yeniden eskiye. Kaydırılanlar ve korunan uygulamaların kendi sildiği "
-                + "kalıcı bildirimler. Geri getir, bildirimi uygulamanın kendi adıyla ve sessizce "
-                + "yeniden gösterir. Hafif kopyalar bildirim geçmişinden gelir; büyük simge ve özel "
-                + "görünüm içermez. Geri getirilen kayıt listede kalır."));
+        silinen.addView(aciklama(getString(R.string.deleted_help)));
         kayitlarKutusu = new LinearLayout(this);
         kayitlarKutusu.setOrientation(LinearLayout.VERTICAL);
         silinen.addView(kayitlarKutusu);
 
         setContentView(kok);
         Tema.pencereyiBoya(this);
-        setTitle(Tema.renkliYazi(getString(R.string.uygulama_adi), Tema.kartYazisi()));
+        setTitle(Tema.renkliYazi(getString(R.string.app_name), Tema.kartYazisi()));
         Tema.boya(kok);
         sekmeSec(gorunumAyarlari.getInt("sekme", 0));
-        durumYaz("Modüle soruluyor…", null);
+        durumYaz(getString(R.string.status_asking), null);
     }
 
     /** Sekme başlığı: dokununca o sekmeye geçer. */
@@ -211,7 +211,7 @@ public class AnaEtkinlik extends Activity {
         t.setText(yazi);
         t.setGravity(Gravity.CENTER);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        t.setPadding(dp(8), dp(12), dp(8), dp(12));
+        t.setPaddingRelative(dp(8), dp(12), dp(8), dp(12));
         t.setOnClickListener(v -> sekmeSec(v == sekmeKorunan ? 0 : 1));
         return t;
     }
@@ -256,15 +256,16 @@ public class AnaEtkinlik extends Activity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, MENU_YENILE, 0, "Yenile").setIcon(android.R.drawable.ic_menu_rotate)
+        menu.add(0, MENU_YENILE, 0, R.string.menu_refresh).setIcon(android.R.drawable.ic_menu_rotate)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        menu.add(0, MENU_EKLE, 1, "Uygulama ekle").setIcon(android.R.drawable.ic_menu_add)
+        menu.add(0, MENU_EKLE, 1, R.string.menu_add_app).setIcon(android.R.drawable.ic_menu_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        menu.add(0, MENU_DISA, 2, "Dışa aktar");
-        menu.add(0, MENU_ICE, 3, "İçe aktar");
-        menu.add(0, MENU_TEMA, 4, "Tema");
-        menu.add(0, MENU_GUNLUK, 5, "Günlük ve kancalar");
-        menu.add(0, MENU_HAKKINDA, 6, "Hakkında");
+        menu.add(0, MENU_DISA, 2, R.string.menu_export);
+        menu.add(0, MENU_ICE, 3, R.string.menu_import);
+        menu.add(0, MENU_TEMA, 4, R.string.menu_theme);
+        menu.add(0, MENU_DIL, 5, R.string.menu_language);
+        menu.add(0, MENU_GUNLUK, 6, R.string.menu_log);
+        menu.add(0, MENU_HAKKINDA, 7, R.string.menu_about);
         for (int i = 0; i < menu.size(); i++) {
             if (menu.getItem(i).getIcon() != null) {
                 menu.getItem(i).getIcon().mutate().setTint(Tema.kartYazisi());
@@ -283,6 +284,7 @@ public class AnaEtkinlik extends Activity {
             case MENU_GUNLUK: gunluguGoster(); return true;
             case MENU_TEMA: temaPenceresi(); return true;
             case MENU_HAKKINDA: hakkindaGoster(); return true;
+            case MENU_DIL: dilPenceresi(); return true;
             default: return super.onOptionsItemSelected(oge);
         }
     }
@@ -303,11 +305,12 @@ public class AnaEtkinlik extends Activity {
 
         LinearLayout kok = new LinearLayout(this);
         kok.setOrientation(LinearLayout.VERTICAL);
-        kok.setPadding(dp(20), dp(8), dp(20), dp(8));
+        kok.setPaddingRelative(dp(20), dp(8), dp(20), dp(8));
 
-        kok.addView(baslik("Görünüm"));
+        kok.addView(baslik(getString(R.string.theme_appearance)));
         android.widget.RadioGroup modlar = new android.widget.RadioGroup(this);
-        String[] modYazilari = {"Sistemi izle", "Açık", "Koyu"};
+        String[] modYazilari = {getString(R.string.theme_mode_system),
+                getString(R.string.theme_mode_light), getString(R.string.theme_mode_dark)};
         for (int i = 0; i < 3; i++) {
             android.widget.RadioButton rb = new android.widget.RadioButton(this);
             rb.setId(View.generateViewId());
@@ -322,10 +325,11 @@ public class AnaEtkinlik extends Activity {
         });
         kok.addView(modlar);
 
-        kok.addView(baslik("Renkler"));
+        kok.addView(baslik(getString(R.string.theme_colors)));
         android.widget.RadioGroup kaynaklar = new android.widget.RadioGroup(this);
         String[] kaynakYazilari = {Build.VERSION.SDK_INT >= 31
-                ? "Sistem renkleri (duvar kâğıdından)" : "Varsayılan renkler", "Özel renkler"};
+                ? getString(R.string.theme_source_system) : getString(R.string.theme_source_default),
+                getString(R.string.theme_source_custom)};
         for (int i = 0; i < 2; i++) {
             android.widget.RadioButton rb = new android.widget.RadioButton(this);
             rb.setId(View.generateViewId());
@@ -346,26 +350,27 @@ public class AnaEtkinlik extends Activity {
             ozel.setVisibility(kaynak[0] == Tema.KAYNAK_OZEL ? View.VISIBLE : View.GONE);
         });
 
-        String[] paletAdlari = {"Koyu görünüm paleti", "Açık görünüm paleti"};
+        String[] paletAdlari = {getString(R.string.theme_palette_dark),
+                getString(R.string.theme_palette_light)};
         for (int p = 0; p < 2; p++) {
             int pSira = p;
             TextView pb = new TextView(this);
             pb.setText(paletAdlari[p]);
             pb.setTypeface(Typeface.DEFAULT_BOLD);
-            pb.setPadding(0, dp(12), 0, dp(4));
+            pb.setPaddingRelative(0, dp(12), 0, dp(4));
             ozel.addView(pb);
             for (int rol = 0; rol < 4; rol++) {
                 int rSira = rol;
                 LinearLayout satirG = new LinearLayout(this);
                 satirG.setOrientation(LinearLayout.HORIZONTAL);
                 satirG.setGravity(Gravity.CENTER_VERTICAL);
-                satirG.setPadding(0, dp(6), 0, dp(6));
+                satirG.setPaddingRelative(0, dp(6), 0, dp(6));
                 View ornek = new View(this);
                 ornekler[p][rol] = ornek;
                 satirG.addView(ornek, new LinearLayout.LayoutParams(dp(32), dp(32)));
                 TextView ad = new TextView(this);
-                ad.setText(Tema.ROL_ADLARI[rol]);
-                ad.setPadding(dp(12), 0, 0, 0);
+                ad.setText(getResources().getStringArray(R.array.theme_roles)[rol]);
+                ad.setPaddingRelative(dp(12), 0, 0, 0);
                 satirG.addView(ad, new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 TextView kod = new TextView(this);
@@ -382,8 +387,8 @@ public class AnaEtkinlik extends Activity {
             // Varsayılan: sistem renkleri ve #4F88A3 arka plan. Sistem: arka plan dahil sistem paleti.
             LinearLayout dugmeler = new LinearLayout(this);
             dugmeler.setOrientation(LinearLayout.HORIZONTAL);
-            String[] sifirlaYazilari = {"Varsayılana dön", Build.VERSION.SDK_INT >= 31
-                    ? "Sistem renkleri" : "Yedek renkler"};
+            String[] sifirlaYazilari = {getString(R.string.theme_reset_default), getString(
+                    Build.VERSION.SDK_INT >= 31 ? R.string.theme_reset_system : R.string.theme_reset_fallback)};
             for (int k = 0; k < 2; k++) {
                 boolean varsayilan = k == 0;
                 Button sifirla = new Button(this);
@@ -405,9 +410,9 @@ public class AnaEtkinlik extends Activity {
         ScrollView kaydirma = new ScrollView(this);
         kaydirma.addView(kok);
         new AlertDialog.Builder(this)
-                .setTitle("Tema")
+                .setTitle(R.string.menu_theme)
                 .setView(kaydirma)
-                .setPositiveButton("Uygula", (d, w) -> {
+                .setPositiveButton(R.string.apply, (d, w) -> {
                     SharedPreferences.Editor e = Tema.ayarlar(this).edit()
                             .putInt("mod", mod[0]).putInt("kaynak", kaynak[0]);
                     for (int p = 0; p < 2; p++) {
@@ -418,7 +423,7 @@ public class AnaEtkinlik extends Activity {
                     e.apply();
                     recreate();
                 })
-                .setNegativeButton("Vazgeç", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -438,7 +443,7 @@ public class AnaEtkinlik extends Activity {
 
         LinearLayout kok = new LinearLayout(this);
         kok.setOrientation(LinearLayout.VERTICAL);
-        kok.setPadding(dp(20), dp(8), dp(20), dp(8));
+        kok.setPaddingRelative(dp(20), dp(8), dp(20), dp(8));
         View onizleme = new View(this);
         kok.addView(onizleme, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
@@ -447,11 +452,12 @@ public class AnaEtkinlik extends Activity {
         kod.setTypeface(Typeface.MONOSPACE);
         kok.addView(kod);
         android.widget.SeekBar[] kaydiricilar = new android.widget.SeekBar[3];
-        String[] kanalAdlari = {"Kırmızı", "Yeşil", "Mavi"};
+        String[] kanalAdlari = {getString(R.string.color_red), getString(R.string.color_green),
+                getString(R.string.color_blue)};
         for (int i = 0; i < 3; i++) {
             TextView t = new TextView(this);
             t.setText(kanalAdlari[i]);
-            t.setPadding(0, dp(8), 0, 0);
+            t.setPaddingRelative(0, dp(8), 0, 0);
             kok.addView(t);
             android.widget.SeekBar sb = new android.widget.SeekBar(this);
             sb.setMax(255);
@@ -460,17 +466,17 @@ public class AnaEtkinlik extends Activity {
         }
         // Kayıtlı renkler: hazır renklerin üstünde; + seçili rengi ekler, basılı tutmak siler.
         TextView kayitliBaslik = new TextView(this);
-        kayitliBaslik.setText("Kayıtlı renkler (eklemek için +, silmek için basılı tut)");
+        kayitliBaslik.setText(R.string.saved_colors);
         kayitliBaslik.setAlpha(0.75f);
-        kayitliBaslik.setPadding(0, dp(12), 0, 0);
+        kayitliBaslik.setPaddingRelative(0, dp(12), 0, 0);
         kok.addView(kayitliBaslik);
         LinearLayout kayitliKutu = new LinearLayout(this);
         kayitliKutu.setOrientation(LinearLayout.VERTICAL);
         kok.addView(kayitliKutu);
         TextView hazirBaslik = new TextView(this);
-        hazirBaslik.setText("Hazır renkler");
+        hazirBaslik.setText(R.string.preset_colors);
         hazirBaslik.setAlpha(0.75f);
-        hazirBaslik.setPadding(0, dp(12), 0, 0);
+        hazirBaslik.setPaddingRelative(0, dp(12), 0, 0);
         kok.addView(hazirBaslik);
         int[] hazir = {0xFF2E5E4E, 0xFF7FC8B2, 0xFF1E88E5, 0xFF90CAF9, 0xFF8E24AA, 0xFFCE93D8,
                 0xFFE53935, 0xFFEF9A9A, 0xFFFB8C00, 0xFFFFCC80, 0xFF121212, 0xFFFFFFFF};
@@ -479,7 +485,7 @@ public class AnaEtkinlik extends Activity {
             if (i % 6 == 0) {
                 hazirSatir = new LinearLayout(this);
                 hazirSatir.setOrientation(LinearLayout.HORIZONTAL);
-                hazirSatir.setPadding(0, dp(8), 0, 0);
+                hazirSatir.setPaddingRelative(0, dp(8), 0, 0);
                 kok.addView(hazirSatir);
             }
             View v = new View(this);
@@ -543,7 +549,7 @@ public class AnaEtkinlik extends Activity {
                 if (i % 6 == 0) {
                     sat = new LinearLayout(this);
                     sat.setOrientation(LinearLayout.HORIZONTAL);
-                    sat.setPadding(0, dp(8), 0, 0);
+                    sat.setPaddingRelative(0, dp(8), 0, 0);
                     kayitliKutu.addView(sat);
                 }
                 LinearLayout.LayoutParams yer = new LinearLayout.LayoutParams(0, dp(32), 1f);
@@ -564,8 +570,8 @@ public class AnaEtkinlik extends Activity {
                         List<Integer> l = Tema.kayitliRenkler(this);
                         l.remove(Integer.valueOf(renk));
                         Tema.kayitliRenkleriYaz(this, l);
-                        Toast.makeText(this, String.format(Locale.ROOT, "#%06X silindi",
-                                renk & 0xFFFFFF), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.color_deleted, String.format(
+                                Locale.ROOT, "#%06X", renk & 0xFFFFFF)), Toast.LENGTH_SHORT).show();
                         kayitlilariCiz[0].run();
                         return true;
                     });
@@ -580,7 +586,7 @@ public class AnaEtkinlik extends Activity {
                     ekle.setOnClickListener(x -> {
                         List<Integer> l = Tema.kayitliRenkler(this);
                         if (l.contains(secili[0])) {
-                            Toast.makeText(this, "Bu renk zaten kayıtlı", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, R.string.color_already_saved, Toast.LENGTH_SHORT).show();
                             return;
                         }
                         l.add(secili[0]);
@@ -609,10 +615,80 @@ public class AnaEtkinlik extends Activity {
         ScrollView kaydirma = new ScrollView(this);
         kaydirma.addView(kok);
         new AlertDialog.Builder(this)
-                .setTitle("Renk seç")
+                .setTitle(R.string.pick_color)
                 .setView(kaydirma)
-                .setPositiveButton("Tamam", (d, w) -> sonra.accept(secili[0]))
-                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton(R.string.ok, (d, w) -> sonra.accept(secili[0]))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /**
+     * Kancanın dilden bağımsız sonucunu (Ortak.sonuc) arayüz dilindeki metne çevirir. Önekle
+     * başlamayan sonuç (beklenmeyen hata) olduğu gibi döner.
+     */
+    private String sonucYazisi(String ham) {
+        if (ham.isEmpty() || ham.charAt(0) != Ortak.SONUC_ONEKI) return ham;
+        String[] p = ham.substring(1).split(String.valueOf(Ortak.AYRAC), -1);
+        android.content.res.Resources k = getResources();
+        switch (p[0]) {
+            case Ortak.S_YENIDEN_GONDERILDI: {
+                int n = Integer.parseInt(p[1]);
+                return k.getQuantityString(R.plurals.res_resent, n, n);
+            }
+            case Ortak.S_SILME_ENGELLENDI: return getString(R.string.res_delete_blocked);
+            case Ortak.S_SILME_SERBEST: return getString(R.string.res_delete_allowed);
+            case Ortak.S_ICE_AKTARILDI: {
+                int eklenen = Integer.parseInt(p[1]), cikarilan = Integer.parseInt(p[2]);
+                int gecersiz = Integer.parseInt(p[3]), gonderilen = Integer.parseInt(p[4]);
+                StringBuilder b = new StringBuilder(getString(R.string.res_imported, eklenen, cikarilan));
+                if (gecersiz > 0) {
+                    b.append(' ').append(k.getQuantityString(R.plurals.res_invalid_skipped,
+                            gecersiz, gecersiz));
+                }
+                if (gonderilen > 0) {
+                    b.append(' ').append(k.getQuantityString(R.plurals.res_resent,
+                            gonderilen, gonderilen));
+                }
+                return b.toString();
+            }
+            case Ortak.S_YUKLU_DEGIL: return getString(R.string.res_not_installed);
+            case Ortak.S_BASLATILDI: return getString(R.string.res_started);
+            case Ortak.S_ALICI_YOK: return getString(R.string.res_stopped_no_receiver);
+            case Ortak.S_BASLATILAMADI: return getString(R.string.res_start_failed, p[1]);
+            case Ortak.S_GERI_GETIRILEMEDI: return getString(R.string.res_restore_failed);
+            case Ortak.S_GERI_GETIRILDI:
+                return p.length > 1 && !p[1].isEmpty()
+                        ? getString(R.string.res_restored_title, p[1])
+                        : getString(R.string.res_restored);
+            case Ortak.S_SAKLI_YOK: return getString(R.string.res_nothing_saved);
+            case Ortak.S_CIKARILDI: {
+                int n = Integer.parseInt(p[1]);
+                return k.getQuantityString(R.plurals.res_removed, n, n);
+            }
+            case Ortak.S_KAYIT_YOK: return getString(R.string.res_record_not_found);
+            default: return p[0];
+        }
+    }
+
+    /**
+     * Dil seçimi: sistem dili ya da çevirisi olan dillerden biri (BuildConfig.DILLER, derlemede
+     * res/values-* klasörlerinden çıkarılır). Dil adları kendi dillerinde yazılır.
+     */
+    private void dilPenceresi() {
+        List<String> etiketler = new ArrayList<>(java.util.Arrays.asList(BuildConfig.DILLER));
+        etiketler.sort((a, b) -> Dil.ad(a).compareToIgnoreCase(Dil.ad(b)));
+        String[] yazilar = new String[etiketler.size() + 1];
+        yazilar[0] = getString(R.string.language_system);
+        for (int i = 0; i < etiketler.size(); i++) yazilar[i + 1] = Dil.ad(etiketler.get(i));
+        String secili = Dil.secili(this);
+        int sira = secili == null ? 0 : etiketler.indexOf(secili) + 1;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_language)
+                .setSingleChoiceItems(yazilar, sira, (d, w) -> {
+                    d.dismiss();
+                    Dil.sec(this, w == 0 ? null : etiketler.get(w - 1));
+                })
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -624,22 +700,21 @@ public class AnaEtkinlik extends Activity {
         } catch (PackageManager.NameNotFoundException ignored) {
         }
         TextView t = new TextView(this);
-        t.setPadding(dp(24), dp(16), dp(24), dp(8));
+        t.setPaddingRelative(dp(24), dp(16), dp(24), dp(8));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        t.setText("Sürüm " + surum + " (kanca sürümü " + Ortak.SURUM + ")\n\n"
+        t.setText(getString(R.string.about_version, surum, Ortak.SURUM) + "\n\n"
                 + "Gürsu Bilişim\nhttps://gursubilisim.com\n\n"
-                + "Kaynak kodu\nhttps://github.com/Gursu-Bilisim/NotificationTamer\n\n"
-                + "Lisans: GNU Genel Kamu Lisansı sürüm 3 (GPL-3.0). Bu program özgür yazılımdır; "
-                + "lisansın koşulları altında dağıtabilir ve değiştirebilirsiniz. Hiçbir garanti "
-                + "verilmez.\nhttps://www.gnu.org/licenses/gpl-3.0.html");
+                + getString(R.string.about_source)
+                + "\nhttps://github.com/Gursu-Bilisim/NotificationTamer\n\n"
+                + getString(R.string.about_license) + "\nhttps://www.gnu.org/licenses/gpl-3.0.html");
         android.text.util.Linkify.addLinks(t, android.text.util.Linkify.WEB_URLS);
         t.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
         ScrollView k = new ScrollView(this);
         k.addView(t);
         new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.uygulama_adi))
+                .setTitle(getString(R.string.app_name))
                 .setView(k)
-                .setPositiveButton("Kapat", null)
+                .setPositiveButton(R.string.close, null)
                 .show();
     }
 
@@ -647,10 +722,11 @@ public class AnaEtkinlik extends Activity {
     private void gunluguGoster() {
         StringBuilder metin = new StringBuilder();
         if (sonDurum == null) {
-            metin.append("Modül yanıt vermiyor.");
+            metin.append(getString(R.string.log_no_response));
         } else {
-            metin.append("Kancalar\n").append(sonDurum.getString(Ortak.YANIT_KANCALAR, ""))
-                    .append("\n\nGünlük (yeniden eskiye)\n");
+            metin.append(getString(R.string.log_hooks)).append('\n')
+                    .append(sonDurum.getString(Ortak.YANIT_KANCALAR, ""))
+                    .append("\n\n").append(getString(R.string.log_entries)).append('\n');
             String[] gunluk = sonDurum.getStringArray(Ortak.YANIT_GUNLUK);
             if (gunluk != null) {
                 for (int i = gunluk.length - 1; i >= 0; i--) metin.append(gunluk[i]).append('\n');
@@ -661,20 +737,20 @@ public class AnaEtkinlik extends Activity {
         t.setTypeface(Typeface.MONOSPACE);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         t.setTextIsSelectable(true);
-        t.setPadding(dp(16), dp(8), dp(16), dp(8));
+        t.setPaddingRelative(dp(16), dp(8), dp(16), dp(8));
         ScrollView k = new ScrollView(this);
         k.addView(t);
         String kopya = metin.toString();
         new AlertDialog.Builder(this)
-                .setTitle("Günlük ve kancalar")
+                .setTitle(R.string.menu_log)
                 .setView(k)
-                .setNeutralButton("Kopyala", (p, w) -> {
+                .setNeutralButton(R.string.copy, (p, w) -> {
                     android.content.ClipboardManager pano =
                             getSystemService(android.content.ClipboardManager.class);
-                    pano.setPrimaryClip(android.content.ClipData.newPlainText("Günlük", kopya));
-                    Toast.makeText(this, "Panoya kopyalandı", Toast.LENGTH_SHORT).show();
+                    pano.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.menu_log), kopya));
+                    Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
                 })
-                .setPositiveButton("Kapat", null)
+                .setPositiveButton(R.string.close, null)
                 .show();
     }
 
@@ -730,7 +806,7 @@ public class AnaEtkinlik extends Activity {
                     return;
                 }
                 if (!Ortak.KOMUT_DURUM.equals(komut) && ileti != null) {
-                    Toast.makeText(AnaEtkinlik.this, ileti, Toast.LENGTH_LONG).show();
+                    Toast.makeText(AnaEtkinlik.this, sonucYazisi(ileti), Toast.LENGTH_LONG).show();
                 }
                 ciz(durum);
             }
@@ -738,11 +814,9 @@ public class AnaEtkinlik extends Activity {
     }
 
     private void yanitYok() {
-        durumYaz("Modül yanıt vermiyor", "Modül yanıt vermiyor. LSPosed'de Notification Tamer'ı "
-                + "etkinleştirin, kapsamda Sistem Çerçevesi seçili olsun, sonra telefonu yeniden "
-                + "başlatın.");
-        sekmeKorunan.setText("Korunanlar");
-        sekmeSilinen.setText("Silinen bildirimler");
+        durumYaz(getString(R.string.status_no_response), getString(R.string.warn_no_response));
+        sekmeKorunan.setText(R.string.tab_protected);
+        sekmeSilinen.setText(R.string.tab_deleted);
         korunanlarKutusu.removeAllViews();
         kayitlarKutusu.removeAllViews();
         sonDurum = null;
@@ -753,11 +827,10 @@ public class AnaEtkinlik extends Activity {
     private void ciz(Bundle d) {
         int surum = d.getInt(Ortak.YANIT_SURUM);
         if (surum == Ortak.SURUM) {
-            durumYaz("Modül etkin (sürüm " + surum + ")", null);
+            durumYaz(getString(R.string.status_active, surum), null);
         } else {
-            durumYaz("Sürüm farklı: kanca " + surum + ", uygulama " + Ortak.SURUM,
-                    "Modül etkin ama kancanın sürümü (" + surum + ") uygulamanınkinden ("
-                            + Ortak.SURUM + ") farklı. Telefonu yeniden başlatın.");
+            durumYaz(getString(R.string.status_version_mismatch, surum, Ortak.SURUM),
+                    getString(R.string.warn_version_mismatch, surum, Ortak.SURUM));
         }
 
         PackageManager pm = getPackageManager();
@@ -800,30 +873,33 @@ public class AnaEtkinlik extends Activity {
         long[] zaman = d.getLongArray(Ortak.YANIT_KAYIT_ZAMAN);
         boolean[] hafif = d.getBooleanArray(Ortak.YANIT_KAYIT_HAFIF);
         boolean[] kalici = d.getBooleanArray(Ortak.YANIT_KAYIT_KALICI);
-        sekmeSilinen.setText("Silinen bildirimler (" + (kimlik == null ? 0 : kimlik.length) + ")");
+        sekmeSilinen.setText(getString(R.string.tab_deleted_count, kimlik == null ? 0 : kimlik.length));
         if (kimlik == null || kimlik.length == 0) {
-            kayitlarKutusu.addView(aciklama("Kayıt yok."));
+            kayitlarKutusu.addView(aciklama(getString(R.string.no_records)));
         } else {
-            SimpleDateFormat bicim = new SimpleDateFormat("dd.MM HH:mm", TURKCE);
+            SimpleDateFormat bicim = new SimpleDateFormat(android.text.format.DateFormat
+                    .getBestDateTimePattern(yerel(), "dMMHHmm"), yerel());
             for (int i = 0; i < kimlik.length; i++) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(etiket(pm, paket[i])).append("  ·  ")
                         .append(bicim.format(new Date(zaman[i])));
                 if (neden != null) sb.append("  ·  ").append(nedenYazisi(neden[i]));
-                if (kalici[i]) sb.append("  ·  kalıcı");
-                if (hafif[i]) sb.append("  ·  hafif kopya");
+                if (kalici[i]) sb.append("  ·  ").append(getString(R.string.record_persistent));
+                if (hafif[i]) sb.append("  ·  ").append(getString(R.string.record_light_copy));
                 if (!baslik[i].isEmpty()) sb.append('\n').append(baslik[i]);
                 if (!metin[i].isEmpty()) sb.append('\n').append(metin[i]);
                 String k = kimlik[i];
-                if (kanal != null && kanal[i] != null) sb.append("\nkanal: ").append(kanal[i]);
+                if (kanal != null && kanal[i] != null) {
+                    sb.append('\n').append(getString(R.string.record_channel, kanal[i]));
+                }
                 String kayitPaketi = paket[i];
                 if (korunanPaketler.contains(kayitPaketi)) {
-                    kayitlarKutusu.addView(satir(sb.toString(), "Geri getir",
+                    kayitlarKutusu.addView(satir(sb.toString(), getString(R.string.restore),
                             v -> komutGonder(Ortak.KOMUT_GERI_GETIR, Ortak.EK_KIMLIK, k)));
                 } else {
-                    kayitlarKutusu.addView(satir(sb.toString(), "Geri getir",
+                    kayitlarKutusu.addView(satir(sb.toString(), getString(R.string.restore),
                             v -> komutGonder(Ortak.KOMUT_GERI_GETIR, Ortak.EK_KIMLIK, k),
-                            "Uygulamayı koru",
+                            getString(R.string.protect_app),
                             v -> komutGonder(Ortak.KOMUT_KORUNAN_EKLE, Ortak.EK_PAKET, kayitPaketi)));
                 }
             }
@@ -840,7 +916,7 @@ public class AnaEtkinlik extends Activity {
         if (korunanlarKutusu == null || siralamaSecici == null || filtreSecici == null) return;
         korunanlarKutusu.removeAllViews();
         PackageManager pm = getPackageManager();
-        String aranan = aramaKutusu.getText().toString().trim().toLowerCase(TURKCE);
+        String aranan = aramaKutusu.getText().toString().trim().toLowerCase(yerel());
         int filtre = filtreSecici.getSelectedItemPosition();
         int siralama = siralamaSecici.getSelectedItemPosition();
 
@@ -855,7 +931,7 @@ public class AnaEtkinlik extends Activity {
             if (!aranan.isEmpty() && !aramaUyuyor(pm, paketAdi, e.getValue(), aranan)) continue;
             gorunen.add(paketAdi);
         }
-        Collator karsilastirici = Collator.getInstance(TURKCE);
+        Collator karsilastirici = Collator.getInstance(yerel());
         java.util.Comparator<String> adaGore = (a, b) -> karsilastirici.compare(
                 kartAdi(pm, a), kartAdi(pm, b));
         if (siralama == 1) {
@@ -870,12 +946,12 @@ public class AnaEtkinlik extends Activity {
         }
 
         int toplam = sonPaketKanallari.size();
-        sekmeKorunan.setText("Korunanlar (" + (gorunen.size() == toplam
-                ? String.valueOf(toplam) : gorunen.size() + " / " + toplam) + ")");
+        sekmeKorunan.setText(getString(R.string.tab_protected_count, gorunen.size() == toplam
+                ? String.valueOf(toplam) : gorunen.size() + " / " + toplam));
         if (toplam == 0) {
-            korunanlarKutusu.addView(aciklama("Liste boş. Üst bardaki + ile uygulama ekleyin."));
+            korunanlarKutusu.addView(aciklama(getString(R.string.list_empty)));
         } else if (gorunen.isEmpty()) {
-            korunanlarKutusu.addView(aciklama("Aramaya ya da filtreye uyan uygulama yok."));
+            korunanlarKutusu.addView(aciklama(getString(R.string.no_match)));
         }
         for (String paketAdi : gorunen) {
             LinearLayout.LayoutParams yer = new LinearLayout.LayoutParams(
@@ -902,16 +978,16 @@ public class AnaEtkinlik extends Activity {
 
     private boolean aramaUyuyor(PackageManager pm, String paketAdi, List<String> korunanKanallar,
             String aranan) {
-        if (kartAdi(pm, paketAdi).toLowerCase(TURKCE).contains(aranan)) return true;
+        if (kartAdi(pm, paketAdi).toLowerCase(yerel()).contains(aranan)) return true;
         if (paketAdi.toLowerCase(Locale.ROOT).contains(aranan)) return true;
         for (String k : korunanKanallar) {
-            if (k.toLowerCase(TURKCE).contains(aranan)) return true;
+            if (k.toLowerCase(yerel()).contains(aranan)) return true;
         }
         String[] kanallar = sonSistemKanallari == null ? null
                 : sonSistemKanallari.getStringArray(paketAdi);
         if (kanallar != null) {
             for (String k : kanallar) {
-                if (k.toLowerCase(TURKCE).contains(aranan)) return true;
+                if (k.toLowerCase(yerel()).contains(aranan)) return true;
             }
         }
         return false;
@@ -921,8 +997,8 @@ public class AnaEtkinlik extends Activity {
     private String kartOzeti(String paketAdi, List<String> korunanKanallar, String[] sistemKanallari,
             boolean yukluDegil) {
         List<String> parcalar = new ArrayList<>();
-        if (yukluDegil) parcalar.add("yüklü değil");
-        if (sonGirdiler.contains(paketAdi)) parcalar.add("kalıcı");
+        if (yukluDegil) parcalar.add(getString(R.string.summary_not_installed));
+        if (sonGirdiler.contains(paketAdi)) parcalar.add(getString(R.string.summary_persistent));
         for (String kimlik : korunanKanallar) {
             String ad = kimlik;
             if (sistemKanallari != null) {
@@ -934,10 +1010,12 @@ public class AnaEtkinlik extends Activity {
                     }
                 }
             }
-            parcalar.add("kanal: " + ad);
+            parcalar.add(getString(R.string.summary_channel, ad));
         }
-        if (sonGirdiler.contains(Ortak.ONEK_SILINEMEZ + paketAdi)) parcalar.add("silme engelli");
-        return parcalar.isEmpty() ? "ayar yok" : android.text.TextUtils.join("  ·  ", parcalar);
+        if (sonGirdiler.contains(Ortak.ONEK_SILINEMEZ + paketAdi)) {
+            parcalar.add(getString(R.string.summary_delete_blocked));
+        }
+        return parcalar.isEmpty() ? getString(R.string.summary_none) : android.text.TextUtils.join("  ·  ", parcalar);
     }
 
     /**
@@ -948,7 +1026,7 @@ public class AnaEtkinlik extends Activity {
             Set<String> girdiler, String[] sistemKanallari, boolean yukluDegil) {
         LinearLayout kart = new LinearLayout(this);
         kart.setOrientation(LinearLayout.VERTICAL);
-        kart.setPadding(dp(12), dp(10), dp(12), dp(10));
+        kart.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
         kart.setBackground(Tema.kartArkaPlani(this));
 
         boolean acik = acikKartlar.contains(paketAdi);
@@ -980,10 +1058,10 @@ public class AnaEtkinlik extends Activity {
         ad.setOnClickListener(ac);
         ozet.setOnClickListener(ac);
         if (yukluDegil) {
-            detay.addView(aciklama("Bu cihazda yüklü değil; kurulunca koruma çalışır."));
+            detay.addView(aciklama(getString(R.string.card_not_installed)));
         }
 
-        detay.addView(anahtar("Kalıcı bildirimler", girdiler.contains(paketAdi), paketAdi));
+        detay.addView(anahtar(getString(R.string.switch_persistent), girdiler.contains(paketAdi), paketAdi));
 
         // Kanallar: sistemin bildirdiği kanallar ve listede olup artık sistemde görünmeyenler.
         // Sistemden gelen her öğe "kimlik\nad" biçiminde.
@@ -1003,15 +1081,16 @@ public class AnaEtkinlik extends Activity {
         }
         for (String[] k : kanallar) {
             String girdi = paketAdi + "/" + k[0];
-            String yazi = "Kanal: " + k[1] + (k[1].equals(k[0]) ? "" : " (" + k[0] + ")");
+            String yazi = getString(R.string.switch_channel,
+                    k[1] + (k[1].equals(k[0]) ? "" : " (" + k[0] + ")"));
             detay.addView(anahtar(yazi, girdiler.contains(girdi), girdi));
         }
 
-        detay.addView(anahtar("Silmeyi engelle",
+        detay.addView(anahtar(getString(R.string.switch_block_delete),
                 girdiler.contains(Ortak.ONEK_SILINEMEZ + paketAdi), Ortak.ONEK_SILINEMEZ + paketAdi));
 
         Button son = new Button(this);
-        son.setText("Son bildirimi geri getir");
+        son.setText(R.string.restore_last);
         son.setOnClickListener(v -> komutGonder(Ortak.KOMUT_SON_BILDIRIM, Ortak.EK_PAKET, paketAdi));
         son.setEnabled(!yukluDegil);
         detay.addView(son);
@@ -1019,20 +1098,18 @@ public class AnaEtkinlik extends Activity {
         LinearLayout dugmeler = new LinearLayout(this);
         dugmeler.setOrientation(LinearLayout.HORIZONTAL);
         Button baslat = new Button(this);
-        baslat.setText("Başlat");
+        baslat.setText(R.string.start);
         baslat.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Başlat: " + kartAdi(pm, paketAdi))
-                .setMessage("Uygulama zorla durdurulacak, sonra ona telefon yeni açılmış gibi "
-                        + "açılış yayını (BOOT_COMPLETED) gönderilecek. Kaydedilmemiş verisi "
-                        + "varsa kaybolabilir.")
-                .setPositiveButton("Başlat",
+                .setTitle(getString(R.string.start_title, kartAdi(pm, paketAdi)))
+                .setMessage(R.string.start_message)
+                .setPositiveButton(R.string.start,
                         (p, w) -> komutGonder(Ortak.KOMUT_BASLAT, Ortak.EK_PAKET, paketAdi))
-                .setNegativeButton("Vazgeç", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show());
         baslat.setEnabled(!yukluDegil);
         dugmeler.addView(baslat);
         Button cikar = new Button(this);
-        cikar.setText("Listeden çıkar");
+        cikar.setText(R.string.remove_from_list);
         cikar.setOnClickListener(v -> komutGonder(Ortak.KOMUT_PAKETI_CIKAR, Ortak.EK_PAKET, paketAdi));
         dugmeler.addView(cikar);
         detay.addView(dugmeler);
@@ -1045,20 +1122,20 @@ public class AnaEtkinlik extends Activity {
         Switch s = new Switch(this);
         s.setText(yazi);
         s.setChecked(acik);
-        s.setPadding(0, dp(4), 0, dp(4));
+        s.setPaddingRelative(0, dp(4), 0, dp(4));
         s.setOnCheckedChangeListener((dugme, yeni) -> komutGonder(
                 yeni ? Ortak.KOMUT_KORUNAN_EKLE : Ortak.KOMUT_KORUNAN_CIKAR, Ortak.EK_PAKET, girdi));
         return s;
     }
 
-    /** NotificationListenerService.REASON_* kodunun kısa Türkçe karşılığı. */
-    private static String nedenYazisi(int neden) {
+    /** NotificationListenerService.REASON_* kodunun kısa karşılığı. */
+    private String nedenYazisi(int neden) {
         switch (neden) {
-            case 2: return "kaydırıldı";
-            case 3: return "tümünü temizle";
-            case 8: return "uygulama sildi";
-            case 9: return "uygulama tümünü sildi";
-            default: return "silindi (" + neden + ")";
+            case 2: return getString(R.string.reason_swiped);
+            case 3: return getString(R.string.reason_clear_all);
+            case 8: return getString(R.string.reason_app_cancel);
+            case 9: return getString(R.string.reason_app_cancel_all);
+            default: return getString(R.string.reason_other, neden);
         }
     }
 
@@ -1070,14 +1147,13 @@ public class AnaEtkinlik extends Activity {
 
     private void disaAktarBaslat() {
         if (sonKorunanlar == null) {
-            Toast.makeText(this, "Modül yanıt vermiyor, dışa aktarılacak liste yok",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.export_no_response, Toast.LENGTH_LONG).show();
             return;
         }
         Intent niyet = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "notificationtamer-korunanlar.txt");
+                .putExtra(Intent.EXTRA_TITLE, "notificationtamer-list.txt");
         startActivityForResult(niyet, ISTEK_DISA_AKTAR);
     }
 
@@ -1099,20 +1175,21 @@ public class AnaEtkinlik extends Activity {
 
     private void disaAktar(Uri adres) {
         StringBuilder sb = new StringBuilder();
-        sb.append("# Notification Tamer korunanlar listesi\n");
-        sb.append("# ").append(new SimpleDateFormat("dd.MM.yyyy HH:mm", TURKCE).format(new Date()))
+        sb.append("# Notification Tamer protected list\n");
+        sb.append("# ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date()))
                 .append(", ").append(android.os.Build.MANUFACTURER).append(' ')
                 .append(android.os.Build.MODEL).append(", Android ")
                 .append(android.os.Build.VERSION.RELEASE).append('\n');
-        sb.append("# Satır başına bir girdi: paket, paket/kanal ya da silinemez:paket\n");
+        sb.append("# One entry per line: package, package/channel or silinemez:package\n");
         String[] sirali = sonKorunanlar.clone();
         java.util.Arrays.sort(sirali);
         for (String g : sirali) sb.append(g).append('\n');
         try (java.io.OutputStream cikis = getContentResolver().openOutputStream(adres, "wt")) {
             cikis.write(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            Toast.makeText(this, sirali.length + " girdi dışa aktarıldı", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getResources().getQuantityString(R.plurals.exported_entries,
+                    sirali.length, sirali.length), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "Dışa aktarılamadı: " + e, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.export_failed, e), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1129,11 +1206,11 @@ public class AnaEtkinlik extends Activity {
                 if (Ortak.gecerliGirdi(t)) girdiler.add(t); else gecersiz++;
             }
         } catch (Exception e) {
-            Toast.makeText(this, "Dosya okunamadı: " + e, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.file_read_failed, e), Toast.LENGTH_LONG).show();
             return;
         }
         if (girdiler.isEmpty()) {
-            Toast.makeText(this, "Dosyada geçerli girdi yok", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.file_no_entries, Toast.LENGTH_LONG).show();
             return;
         }
         String[] dizi = girdiler.toArray(new String[0]);
@@ -1156,7 +1233,7 @@ public class AnaEtkinlik extends Activity {
      */
     private void iceAktarOzeti(String[] dizi, int gecersiz, List<UygulamaOgesi> yukluler) {
         if (sonKorunanlar == null) {
-            Toast.makeText(this, "Modül yanıt vermiyor, içe aktarılamaz", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.import_no_response, Toast.LENGTH_LONG).show();
             return;
         }
         Set<String> yukluPaketler = new HashSet<>();
@@ -1169,25 +1246,26 @@ public class AnaEtkinlik extends Activity {
 
         LinearLayout kok = new LinearLayout(this);
         kok.setOrientation(LinearLayout.VERTICAL);
-        kok.setPadding(dp(20), dp(8), dp(20), 0);
+        kok.setPaddingRelative(dp(20), dp(8), dp(20), 0);
 
         TextView bilgi = new TextView(this);
-        bilgi.setText("Dosyada " + dosya.size() + " girdi"
-                + (gecersiz > 0 ? ", " + gecersiz + " geçersiz satır atlandı" : "")
-                + ". Listede şu an " + mevcut.size() + " girdi var.");
+        android.content.res.Resources k = getResources();
+        bilgi.setText(k.getQuantityString(R.plurals.import_file_entries, dosya.size(), dosya.size())
+                + (gecersiz > 0 ? " " + k.getQuantityString(R.plurals.import_invalid_lines,
+                        gecersiz, gecersiz) : "")
+                + " " + k.getQuantityString(R.plurals.import_current_entries, mevcut.size(),
+                        mevcut.size()));
         kok.addView(bilgi);
 
         android.widget.RadioGroup kipler = new android.widget.RadioGroup(this);
-        kipler.setPadding(0, dp(8), 0, dp(4));
-        String[][] kipYazilari = {
-                {"Birleştir", "dosyadakiler eklenir, hiçbir şey çıkarılmaz"},
-                {"Eşleştir", "dosyadaki uygulamaların ayarları dosyadakiyle aynı olur, diğer uygulamalara dokunulmaz"},
-                {"Değiştir", "liste dosyadakiyle aynı olur"}};
+        kipler.setPaddingRelative(0, dp(8), 0, dp(4));
+        String[] kipYazilari = {getString(R.string.import_mode_merge),
+                getString(R.string.import_mode_match), getString(R.string.import_mode_replace)};
         for (int i = 0; i < kipYazilari.length; i++) {
             android.widget.RadioButton r = new android.widget.RadioButton(this);
             r.setId(View.generateViewId());
             r.setTag(i);
-            r.setText(kipYazilari[i][0] + ": " + kipYazilari[i][1]);
+            r.setText(kipYazilari[i]);
             kipler.addView(r);
             if (i == KIP_BIRLESTIR) r.setChecked(true);
         }
@@ -1195,7 +1273,7 @@ public class AnaEtkinlik extends Activity {
 
         TextView degisiklikBasligi = new TextView(this);
         degisiklikBasligi.setTypeface(Typeface.DEFAULT_BOLD);
-        degisiklikBasligi.setPadding(0, dp(8), 0, dp(4));
+        degisiklikBasligi.setPaddingRelative(0, dp(8), 0, dp(4));
         kok.addView(degisiklikBasligi);
         LinearLayout degisiklikler = new LinearLayout(this);
         degisiklikler.setOrientation(LinearLayout.VERTICAL);
@@ -1209,12 +1287,12 @@ public class AnaEtkinlik extends Activity {
         List<android.widget.CheckBox> cikarmaKutulari = new ArrayList<>();
 
         AlertDialog pencere = new AlertDialog.Builder(this)
-                .setTitle("İçe aktar")
+                .setTitle(R.string.import_title)
                 .setView(kaydirma)
                 .setCancelable(false)
-                .setPositiveButton("Uygula", null)
-                .setNegativeButton("Vazgeç", (p, w) -> Toast.makeText(this,
-                        "İçe aktarma iptal edildi", Toast.LENGTH_SHORT).show())
+                .setPositiveButton(R.string.apply, null)
+                .setNegativeButton(R.string.cancel, (p, w) -> Toast.makeText(this,
+                        R.string.import_cancelled, Toast.LENGTH_SHORT).show())
                 .create();
         pencere.setCanceledOnTouchOutside(false);
 
@@ -1237,15 +1315,16 @@ public class AnaEtkinlik extends Activity {
             eklemeKutulari.clear();
             cikarmaKutulari.clear();
             if (ekle.isEmpty() && cikar.isEmpty()) {
-                degisiklikBasligi.setText("Değişiklik yok");
+                degisiklikBasligi.setText(R.string.import_no_changes);
             } else {
-                degisiklikBasligi.setText("Yapılacak değişiklikler (" + (ekle.size() + cikar.size())
-                        + "). Uygulanmasını istemediğin satırın işaretini kaldır.");
+                int toplamDegisiklik = ekle.size() + cikar.size();
+                degisiklikBasligi.setText(getResources().getQuantityString(R.plurals.import_changes,
+                        toplamDegisiklik, toplamDegisiklik));
             }
             for (String g : ekle) {
                 android.widget.CheckBox k = new android.widget.CheckBox(this);
-                k.setText("Ekle: " + g + (yukluPaketler.contains(Ortak.girdiPaketi(g))
-                        ? "" : "  (yüklü değil)"));
+                k.setText(getString(yukluPaketler.contains(Ortak.girdiPaketi(g))
+                        ? R.string.import_add : R.string.import_add_not_installed, g));
                 k.setTag(g);
                 k.setChecked(true);
                 degisiklikler.addView(k);
@@ -1253,7 +1332,7 @@ public class AnaEtkinlik extends Activity {
             }
             for (String g : cikar) {
                 android.widget.CheckBox k = new android.widget.CheckBox(this);
-                k.setText("Çıkar: " + g);
+                k.setText(getString(R.string.import_remove, g));
                 k.setTag(g);
                 k.setChecked(true);
                 degisiklikler.addView(k);
@@ -1275,7 +1354,7 @@ public class AnaEtkinlik extends Activity {
                     if (k.isChecked()) cikar.add((String) k.getTag());
                 }
                 if (ekle.isEmpty() && cikar.isEmpty()) {
-                    Toast.makeText(this, "Seçili değişiklik yok", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.import_none_selected, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 pencere.dismiss();
@@ -1300,7 +1379,7 @@ public class AnaEtkinlik extends Activity {
                 }
                 String ileti = getResultData();
                 if (ileti != null) {
-                    Toast.makeText(AnaEtkinlik.this, ileti, Toast.LENGTH_LONG).show();
+                    Toast.makeText(AnaEtkinlik.this, sonucYazisi(ileti), Toast.LENGTH_LONG).show();
                 }
                 ciz(durum);
             }
@@ -1360,14 +1439,14 @@ public class AnaEtkinlik extends Activity {
     }
 
     private void uygulamaSeciciGoster(List<UygulamaOgesi> tumu) {
-        Collator karsilastirici = Collator.getInstance(TURKCE);
+        Collator karsilastirici = Collator.getInstance(yerel());
         tumu.sort((a, b) -> karsilastirici.compare(a.etiket, b.etiket));
 
         LinearLayout kutu = new LinearLayout(this);
         kutu.setOrientation(LinearLayout.VERTICAL);
-        kutu.setPadding(dp(16), dp(8), dp(16), 0);
+        kutu.setPaddingRelative(dp(16), dp(8), dp(16), 0);
         EditText arama = new EditText(this);
-        arama.setHint("Ad ya da paket adı");
+        arama.setHint(R.string.app_search_hint);
         arama.setSingleLine(true);
         kutu.addView(arama);
         ListView liste = new ListView(this);
@@ -1378,9 +1457,9 @@ public class AnaEtkinlik extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(400)));
 
         AlertDialog pencere = new AlertDialog.Builder(this)
-                .setTitle("Korunacak uygulama")
+                .setTitle(R.string.pick_app_title)
                 .setView(kutu)
-                .setNegativeButton("Vazgeç", null)
+                .setNegativeButton(R.string.cancel, null)
                 .create();
 
         arama.addTextChangedListener(new TextWatcher() {
@@ -1388,10 +1467,10 @@ public class AnaEtkinlik extends Activity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override
             public void afterTextChanged(Editable s) {
-                String aranan = s.toString().trim().toLowerCase(TURKCE);
+                String aranan = s.toString().trim().toLowerCase(yerel());
                 uyarlayici.clear();
                 for (UygulamaOgesi o : tumu) {
-                    if (aranan.isEmpty() || o.etiket.toLowerCase(TURKCE).contains(aranan)
+                    if (aranan.isEmpty() || o.etiket.toLowerCase(yerel()).contains(aranan)
                             || o.paket.toLowerCase(Locale.ROOT).contains(aranan)) {
                         uyarlayici.add(o);
                     }
@@ -1413,7 +1492,7 @@ public class AnaEtkinlik extends Activity {
         t.setText(metin);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(20), 0, dp(4));
+        t.setPaddingRelative(0, dp(20), 0, dp(4));
         return t;
     }
 
@@ -1422,7 +1501,7 @@ public class AnaEtkinlik extends Activity {
         t.setText(metin);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         t.setAlpha(0.75f);
-        t.setPadding(0, 0, 0, dp(6));
+        t.setPaddingRelative(0, 0, 0, dp(6));
         return t;
     }
 
@@ -1435,7 +1514,7 @@ public class AnaEtkinlik extends Activity {
         LinearLayout s = new LinearLayout(this);
         s.setOrientation(LinearLayout.HORIZONTAL);
         s.setGravity(Gravity.CENTER_VERTICAL);
-        s.setPadding(dp(12), dp(8), dp(8), dp(8));
+        s.setPaddingRelative(dp(12), dp(8), dp(8), dp(8));
         s.setBackground(Tema.kartArkaPlani(this));
         LinearLayout.LayoutParams yer = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);

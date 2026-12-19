@@ -1,5 +1,165 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="uygulama_adi">Notification Tamer</string>
-    <string name="modul_aciklamasi">Seçilen uygulamaların kalıcı bildirimlerinin kaydırılmasını engeller, kaydırılan bildirimleri uygulamayı yeniden başlatmadan geri getirir.</string>
+    <string name="app_name" translatable="false">Notification Tamer</string>
+    <string name="module_description">Keeps the persistent notifications of chosen apps from being swiped away and restores swiped notifications without restarting the app.</string>
+    <string name="tab_protected">Protected</string>
+    <string name="tab_deleted">Deleted notifications</string>
+    <string name="tab_protected_count">Protected (%1$s)</string>
+    <string name="tab_deleted_count">Deleted notifications (%1$d)</string>
+    <string name="protected_help">Persistent notifications: the app\'s persistent notifications cannot be swiped away. Channel: every notification in that channel is made persistent, cannot be swiped away and does not close on tap. Block deletion: the app cannot remove its protected notification itself, only update it. Tap the app\'s name for details.</string>
+    <string name="search_hint">Search: name, package or channel</string>
+    <string name="deleted_help">Newest first. Swiped notifications and persistent notifications that protected apps removed themselves. Restore shows the notification again, under the app\'s own name and silently. Light copies come from the notification history and have no large icon or custom layout. A restored entry stays in the list.</string>
+    <string name="status_asking">Asking the module…</string>
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_add_app">Add app</string>
+    <string name="menu_export">Export</string>
+    <string name="menu_import">Import</string>
+    <string name="menu_theme">Theme</string>
+    <string name="menu_language">Language</string>
+    <string name="menu_log">Log and hooks</string>
+    <string name="menu_about">About</string>
+    <string name="language_system">System language</string>
+    <string name="theme_appearance">Appearance</string>
+    <string name="theme_mode_system">Follow system</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_colors">Colors</string>
+    <string name="theme_source_system">System colors (from wallpaper)</string>
+    <string name="theme_source_default">Default colors</string>
+    <string name="theme_source_custom">Custom colors</string>
+    <string name="theme_palette_dark">Dark appearance palette</string>
+    <string name="theme_palette_light">Light appearance palette</string>
+    <string name="theme_reset_default">Reset to default</string>
+    <string name="theme_reset_system">System colors</string>
+    <string name="theme_reset_fallback">Fallback colors</string>
+    <string name="color_red">Red</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="saved_colors">Saved colors (+ to add, press and hold to delete)</string>
+    <string name="preset_colors">Preset colors</string>
+    <string name="color_deleted">%1$s deleted</string>
+    <string name="color_already_saved">This color is already saved</string>
+    <string name="pick_color">Pick a color</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="apply">Apply</string>
+    <string name="close">Close</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="about_version">Version %1$s (hook version %2$d)</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">License: GNU General Public License version 3 (GPL-3.0). This program is free software: you can redistribute and modify it under the terms of the license. It comes with no warranty.</string>
+    <string name="log_no_response">The module is not responding.</string>
+    <string name="log_hooks">Hooks</string>
+    <string name="log_entries">Log (newest first)</string>
+    <string name="status_no_response">Module not responding</string>
+    <string name="warn_no_response">Module not responding. Enable Notification Tamer in LSPosed with System Framework in scope, then reboot the phone.</string>
+    <string name="status_active">Module active (version %1$d)</string>
+    <string name="status_version_mismatch">Version mismatch: hook %1$d, app %2$d</string>
+    <string name="warn_version_mismatch">The module is active but the hook version (%1$d) differs from the app\'s (%2$d). Reboot the phone.</string>
+    <string name="no_records">No entries.</string>
+    <string name="record_persistent">persistent</string>
+    <string name="record_light_copy">light copy</string>
+    <string name="record_channel">channel: %1$s</string>
+    <string name="restore">Restore</string>
+    <string name="protect_app">Protect app</string>
+    <string name="list_empty">The list is empty. Add an app with + in the top bar.</string>
+    <string name="no_match">No app matches the search or filter.</string>
+    <string name="summary_not_installed">not installed</string>
+    <string name="summary_persistent">persistent</string>
+    <string name="summary_channel">channel: %1$s</string>
+    <string name="summary_delete_blocked">deletion blocked</string>
+    <string name="summary_none">no settings</string>
+    <string name="card_not_installed">Not installed on this device; protection starts once it is installed.</string>
+    <string name="switch_persistent">Persistent notifications</string>
+    <string name="switch_channel">Channel: %1$s</string>
+    <string name="switch_block_delete">Block deletion</string>
+    <string name="restore_last">Restore last notification</string>
+    <string name="start">Start</string>
+    <string name="start_title">Start: %1$s</string>
+    <string name="start_message">The app will be force stopped, then it receives the boot broadcast (BOOT_COMPLETED) as if the phone had just started. Unsaved data may be lost.</string>
+    <string name="remove_from_list">Remove from list</string>
+    <string name="reason_swiped">swiped</string>
+    <string name="reason_clear_all">clear all</string>
+    <string name="reason_app_cancel">removed by app</string>
+    <string name="reason_app_cancel_all">app removed all</string>
+    <string name="reason_other">removed (%1$d)</string>
+    <string name="export_no_response">Module not responding, nothing to export</string>
+    <string name="export_failed">Could not export: %1$s</string>
+    <string name="file_read_failed">Could not read the file: %1$s</string>
+    <string name="file_no_entries">The file has no valid entries</string>
+    <string name="import_no_response">Module not responding, cannot import</string>
+    <string name="import_mode_merge">Merge: entries in the file are added, nothing is removed</string>
+    <string name="import_mode_match">Match: apps in the file get the file\'s settings, other apps are left alone</string>
+    <string name="import_mode_replace">Replace: the list becomes the same as the file</string>
+    <string name="import_title">Import</string>
+    <string name="import_cancelled">Import cancelled</string>
+    <string name="import_no_changes">No changes</string>
+    <string name="import_add">Add: %1$s</string>
+    <string name="import_add_not_installed">Add: %1$s (not installed)</string>
+    <string name="import_remove">Remove: %1$s</string>
+    <string name="import_none_selected">No change selected</string>
+    <string name="app_search_hint">Name or package name</string>
+    <string name="pick_app_title">App to protect</string>
+    <string name="res_delete_blocked">The app can no longer remove its protected notifications</string>
+    <string name="res_delete_allowed">The app can remove its own notifications again</string>
+    <string name="res_imported">%1$d added, %2$d removed.</string>
+    <string name="res_not_installed">The app is not installed on this device</string>
+    <string name="res_started">Started, boot broadcast sent</string>
+    <string name="res_stopped_no_receiver">Force stopped; the app has no boot receiver and will not start by itself</string>
+    <string name="res_start_failed">Could not start: %1$s</string>
+    <string name="res_restore_failed">Could not restore, see the log</string>
+    <string name="res_restored">Restored</string>
+    <string name="res_restored_title">Restored: %1$s</string>
+    <string name="res_nothing_saved">No saved persistent notification for this app</string>
+    <string name="res_record_not_found">Entry not found (the list may have changed, refresh)</string>
+    <plurals name="exported_entries">
+        <item quantity="one">%d entry exported</item>
+        <item quantity="other">%d entries exported</item>
+    </plurals>
+    <plurals name="import_file_entries">
+        <item quantity="one">The file has %d entry.</item>
+        <item quantity="other">The file has %d entries.</item>
+    </plurals>
+    <plurals name="import_invalid_lines">
+        <item quantity="one">%d invalid line was skipped.</item>
+        <item quantity="other">%d invalid lines were skipped.</item>
+    </plurals>
+    <plurals name="import_current_entries">
+        <item quantity="one">The list currently has %d entry.</item>
+        <item quantity="other">The list currently has %d entries.</item>
+    </plurals>
+    <plurals name="import_changes">
+        <item quantity="one">Changes to apply (%d). Uncheck any line you do not want applied.</item>
+        <item quantity="other">Changes to apply (%d). Uncheck any line you do not want applied.</item>
+    </plurals>
+    <plurals name="res_resent">
+        <item quantity="one">%d notification reposted</item>
+        <item quantity="other">%d notifications reposted</item>
+    </plurals>
+    <plurals name="res_invalid_skipped">
+        <item quantity="one">%d invalid entry skipped.</item>
+        <item quantity="other">%d invalid entries skipped.</item>
+    </plurals>
+    <plurals name="res_removed">
+        <item quantity="one">Removed from the list, %d notification reposted</item>
+        <item quantity="other">Removed from the list, %d notifications reposted</item>
+    </plurals>
+    <string-array name="sort_options">
+        <item>Sort: by name</item>
+        <item>Sort: by package name</item>
+        <item>Sort: installed first</item>
+    </string-array>
+    <string-array name="filter_options">
+        <item>Filter: all</item>
+        <item>Filter: deletion blocked</item>
+        <item>Filter: with channel protection</item>
+        <item>Filter: not installed</item>
+    </string-array>
+    <string-array name="theme_roles">
+        <item>Accent</item>
+        <item>Background</item>
+        <item>Card</item>
+        <item>Text</item>
+    </string-array>
 </resources>
