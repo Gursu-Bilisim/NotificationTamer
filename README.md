@@ -49,7 +49,7 @@ The hook log is always in English so that bug reports can be read by anyone.
 Strings live in `app/src/main/res/values/strings.xml` (English, the source) and one
 `app/src/main/res/values-<language>/strings.xml` file per translation. A new translation file is picked up by the
 next build and appears in the Language menu without code changes. Community translation through Weblate is
-being set up.
+being set up; see [TRANSLATING.md](TRANSLATING.md) for terms, rules and the translation license.
 
 The detailed documentation is in Turkish: [OKUBENI.md](OKUBENI.md).
 

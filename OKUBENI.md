@@ -122,6 +122,8 @@ için taşınmaz.
   (`generateLocaleConfig`). Yeni çeviri dosyası kod değişikliği gerektirmez.
 - Kanca, komut sonuçlarını metin olarak değil kod olarak döndürür (`Ortak.sonuc`); uygulama bunları seçili dilde yazar.
 - Dışa aktarılan liste dosyasının açıklama satırları her zaman İngilizcedir (dosya cihazlar arasında taşınır).
+- Çevirmen yönergesi ve çeviri lisansı (GPL-3.0-only): `TRANSLATING.md` (İngilizce; Weblate proje ayarlarındaki
+  "Translation instructions" alanında da aynı metin).
 
 ## Kancalar
 
