@@ -186,6 +186,48 @@ JDK (Java 25) çalıştırır; `DERLE.bat` önce onu, sonra `JAVA_HOME`'u dener 
 
 Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https://api.xposed.info/).
 
+## İmza ve yayın
+
+Yayın sürümleri tek bir anahtarla imzalanır; aynı anahtarla imzalı APK'lar birbirinin üzerine kurulur. Anahtar
+kaybolursa aynı paket adıyla güncelleme yayınlanamaz.
+
+Nerede ne durur:
+
+| Ne | Nerede | Not |
+|---|---|---|
+| `notificationtamer-release.jks` | Proje klasörü (Proton Drive) ve Proton Drive dışında bir yedek (USB bellek, harici disk) | Depoya girmez (`.gitignore`) |
+| Parola | Parola yöneticisi | Dosyadan ayrı tutulur; ekrana yazılmaz |
+| Parola, bu bilgisayar için | `NOTIFICATIONTAMER_SIGNING_PASSWORD` kullanıcı ortam değişkeni | Bilgisayara özel; parola yöneticisinden yeniden kurulur |
+| GitHub kopyası | Depo > Settings > Secrets and variables > Actions: `SIGNING_KEYSTORE_BASE64`, `SIGNING_PASSWORD` | Geri okunamaz, yalnızca değiştirilebilir |
+
+İlk kurulum (bir kez): `IMZA_ANAHTARI.bat`. Anahtarı oluşturur (RSA 4096, 50 yıl, takma ad `notificationtamer`),
+32 karakterlik rastgele parola üretir, parolayı ortam değişkenine yazar ve sırayla panoya kopyalar: parola
+(parola yöneticisi için), base64 anahtar ve parola (GitHub Secrets için). Sonunda panoyu temizler. Var olan
+anahtar dosyasının üzerine hiçbir durumda yazmaz.
+
+Yeni, sıfırlanmış ya da ikinci bilgisayar:
+
+1. Android Studio'yu kurun (DERLE.bat ve `keytool` için).
+2. Proje klasörünü Proton Drive'dan eşitleyin ya da `notificationtamer-release.jks` dosyasını yedekten proje
+   klasörüne kopyalayın.
+3. `IMZA_ANAHTARI.bat` çalıştırın. Dosyayı bulunca yeni anahtar oluşturmaz, parolayı sorar; parola yöneticisinden
+   yapıştırın. Parola dosyayı açarsa ortam değişkenine yazılır, açmazsa hiçbir şey değişmez.
+4. Yeni bir pencerede `DERLE.bat`: "İmza: yayin anahtari" yazmalı.
+
+GitHub tarafı bilgisayardan bağımsızdır; Secrets değişmedikçe yeniden kurulmaz.
+
+Derleme:
+
+- `DERLE.bat`: anahtar dosyası ve ortam değişkeni varsa imzalı yayın sürümü (`assembleRelease`), yoksa hata
+  ayıklama sürümü. Hangisi olduğunu ekrana yazar.
+- GitHub, her gönderimde: hata ayıklama APK'sı (Actions sekmesinde, her çalıştırmada farklı anahtar) ve imzasız
+  yayın derlemesi (yalnızca yayın lint denetimi için).
+- Yayın: `app/build.gradle`'daki `versionName` ile aynı adlı etiket (ör. `v0.21.0`) gönderilince `yayin.yml` imzalı
+  APK'yı derler ve Releases sayfasına koyar. `v0.` ile başlayanlar ön sürüm (pre-release) işaretlenir. Sürüm
+  notlarında imza sertifikasının SHA-256 özeti yazar.
+- Yayın derlemesinde lint `MissingTranslation`, `MissingQuantity` ve `ExpiredTargetSdkVersion` denetimlerini
+  atlar: yarım çeviriler derlemeyi durdurmaz, Play'in hedef API kuralı bu uygulamaya uygulanmaz.
+
 ## Klasör yapısı
 
 - `app/src/main/java/com/gursubilisim/notificationtamer/SistemKancasi.java`: system_server kancaları.
@@ -193,6 +235,8 @@ Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https:
 - `app/src/main/java/com/gursubilisim/notificationtamer/Tema.java`: renkler.
 - `app/src/main/java/com/gursubilisim/notificationtamer/Ortak.java`: komut ve ek adları.
 - `LICENSE`: GPL-3.0 metni.
+- `IMZA_ANAHTARI.bat`, `imza-anahtari.ps1`: yayın anahtarı kurulumu.
+- `.github/workflows/derle.yml`: her gönderimde derleme; `yayin.yml`: etiketle imzalı sürüm.
 - `app/src/main/assets/xposed_init`: LSPosed'in yükleyeceği sınıf.
 
 ## Durum (16.12.2026)
@@ -267,6 +311,7 @@ Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https:
 - 0.20.0: çoklu dil altyapısı. Bütün arayüz metinleri kaynak dosyalarında (İngilizce kaynak, Türkçe çeviri);
   menüde Dil; Android 13+ sistem uygulama dili ayarı; sağdan sola dil desteği; kanca günlüğü İngilizce; kanca
   sonuçları dilden bağımsız kodlarla. Dışa aktarma dosyasının adı `notificationtamer-list.txt`. Kanca sürümü 17 (sonuç kodları ve İngilizce günlük için yeniden başlatma gerekir).
+- 0.20.0 sonrası: yayın imzası (IMZA_ANAHTARI.bat, imzalı DERLE.bat, GitHub Releases iş akışı).
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve

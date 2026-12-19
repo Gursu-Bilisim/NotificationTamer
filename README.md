@@ -38,7 +38,9 @@ filter, a hook log, light and dark themes with custom colors.
 - **Any platform:** `./gradlew assembleDebug`. Gradle 9.6.0 needs Java 17 or later.
 - **GitHub Actions:** every push builds a debug APK.
 
-Builds are signed with the local debug key, so a build from another machine cannot update an installed one.
+Releases on the GitHub Releases page are signed with the project's release key, so each release installs over
+the previous one. Debug builds (including the Actions artifacts) use a different key and cannot update a release
+install. The SHA-256 fingerprint of the signing certificate is listed in each release's notes.
 
 ## Language
 
