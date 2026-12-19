@@ -33,7 +33,7 @@ body:
     attributes:
       label: Root and LSPosed
       description: Root solution and LSPosed version
-      placeholder: "Magisk 30.2, LSPosed 1.10.2"
+      placeholder: "Magisk, KernelSU or APatch version; LSPosed version"
     validations:
       required: true
   - type: input
