@@ -174,8 +174,9 @@ PendingIntent'ler de yeniden başlatmada geçersiz olur. Yeni dosya yoksa ve 0.1
 - **GitHub'da:** klasörü bir depoya gönderin. `.github/workflows/derle.yml` her gönderimde APK'yı
   derler; Actions sekmesinde çalışmanın altındaki `NotificationTamer-apk` dosyasını indirin.
 
-APK hata ayıklama anahtarıyla imzalanır. Bu anahtar her bilgisayarda farklıdır; başka bir
-bilgisayarda ya da GitHub'da derlenen sürümü kurmak için önce eskisini kaldırmak gerekir.
+Yayın anahtarı kurulu değilse APK hata ayıklama anahtarıyla imzalanır. Bu anahtar her bilgisayarda farklıdır;
+başka bir bilgisayarda ya da GitHub Actions'ta derlenen sürümü kurmak için önce eskisini kaldırmak gerekir.
+Kalıcı anahtar için "İmza ve yayın" bölümüne bakın.
 
 Gradle 9.6.0 wrapper ile `services.gradle.org` adresinden indirilir. İndirme çalışmazsa `gradle-9.6.0-bin.zip`
 dosyasını `gradle\wrapper` klasörüne koyun; `DERLE.bat` onu Gradle önbelleğine (`%USERPROFILE%\.gradle\wrapper\dists`)
