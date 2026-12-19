@@ -1249,11 +1249,11 @@ public class AnaEtkinlik extends Activity {
         kok.setPaddingRelative(dp(20), dp(8), dp(20), 0);
 
         TextView bilgi = new TextView(this);
-        android.content.res.Resources k = getResources();
-        bilgi.setText(k.getQuantityString(R.plurals.import_file_entries, dosya.size(), dosya.size())
-                + (gecersiz > 0 ? " " + k.getQuantityString(R.plurals.import_invalid_lines,
+        android.content.res.Resources kaynak = getResources();
+        bilgi.setText(kaynak.getQuantityString(R.plurals.import_file_entries, dosya.size(), dosya.size())
+                + (gecersiz > 0 ? " " + kaynak.getQuantityString(R.plurals.import_invalid_lines,
                         gecersiz, gecersiz) : "")
-                + " " + k.getQuantityString(R.plurals.import_current_entries, mevcut.size(),
+                + " " + kaynak.getQuantityString(R.plurals.import_current_entries, mevcut.size(),
                         mevcut.size()));
         kok.addView(bilgi);
 
