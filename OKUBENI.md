@@ -223,9 +223,10 @@ Derleme:
   ayıklama sürümü. Hangisi olduğunu ekrana yazar.
 - GitHub, her gönderimde: hata ayıklama APK'sı (Actions sekmesinde, her çalıştırmada farklı anahtar) ve imzasız
   yayın derlemesi (yalnızca yayın lint denetimi için).
-- Yayın: `app/build.gradle`'daki `versionName` ile aynı adlı etiket (ör. `v0.21.0`) gönderilince `yayin.yml` imzalı
-  APK'yı derler ve Releases sayfasına koyar. `v0.` ile başlayanlar ön sürüm (pre-release) işaretlenir. Sürüm
-  notlarında imza sertifikasının SHA-256 özeti yazar.
+- Yayın: GitHub'da Releases > Draft a new release. Etiket `v` + `versionName` (ör. `v0.21.0`, "Create new tag on
+  publish"), hedef `main`; 1.0 öncesi sürümlerde "Set as a pre-release" işaretlenir. Publish'e basınca `yayin.yml`
+  imzalı APK'yı derler, sürüme ekler ve notların sonuna imza sertifikasının SHA-256 özetini yazar. Etiket
+  `versionName` ile uyuşmazsa iş akışı durur; sürüm APK'sız kalır, silip doğru etiketle yeniden oluşturulur.
 - Yayın derlemesinde lint `MissingTranslation`, `MissingQuantity` ve `ExpiredTargetSdkVersion` denetimlerini
   atlar: yarım çeviriler derlemeyi durdurmaz, Play'in hedef API kuralı bu uygulamaya uygulanmaz.
 

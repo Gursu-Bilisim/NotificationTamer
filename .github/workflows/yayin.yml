@@ -1,12 +1,13 @@
 name: Yayın
 
-# v ile başlayan bir etiket gönderilince (ör. v0.21.0) imzalı APK derlenir ve GitHub Releases'a konur.
-# Etiket app/build.gradle'daki versionName ile aynı olmalı. v0. ile başlayan sürümler ön sürüm işaretlenir.
+# GitHub'da bir sürüm (Release) yayınlanınca imzalı APK derlenir ve o sürüme eklenir. Sürüm
+# Releases > Draft a new release ile oluşturulur; etiket app/build.gradle'daki versionName'in
+# başına v eklenmiş hali olmalı (ör. versionName 0.21.0, etiket v0.21.0), yoksa iş akışı durur.
 # Gerekli Secrets: SIGNING_KEYSTORE_BASE64, SIGNING_PASSWORD (IMZA_ANAHTARI.bat ile oluşturulur).
 
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -49,17 +50,17 @@ jobs:
       - name: Anahtarı sil
         if: always()
         run: rm -f notificationtamer-release.jks
-      - name: Sürümü yayınla
+      - name: APK'yı sürüme ekle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          on=""
-          case "$GITHUB_REF_NAME" in v0.*) on="--prerelease" ;; esac
+          gh release upload "$GITHUB_REF_NAME" "NotificationTamer-$GITHUB_REF_NAME.apk" --clobber
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > notlar.md
           {
+            echo
             echo "İmza sertifikası:"
             echo '```'
             cat imza.txt
             echo '```'
-          } > notlar.md
-          gh release create "$GITHUB_REF_NAME" "NotificationTamer-$GITHUB_REF_NAME.apk" \
-            --title "Notification Tamer $GITHUB_REF_NAME" --generate-notes --notes-file notlar.md $on
+          } >> notlar.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file notlar.md
