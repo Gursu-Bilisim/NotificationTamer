@@ -68,7 +68,7 @@ için taşınmaz.
   Günlük penceresinde Kopyala düğmesi kancaların durumunu ve günlüğü panoya alır.
 - **Tema (menüde):** görünüm (sistemi izle, açık, koyu) ve renkler. İlk kurulumda özel renkler seçilidir:
   sistem renkleri (Android 12 ve sonrasında duvar kâğıdından türeyen Material You paleti; daha eskilerde simgedeki
-  yeşil üzerine sabit palet), arka plan ise iki görünümde de #4F88A3. Tamamen sistem renkleri için Renkler altında
+  yeşil üzerine sabit palet), arka plan ise iki görünümde de #4F88A3, koyu görünümde kart #121212. Tamamen sistem renkleri için Renkler altında
   "Sistem renkleri" seçilir. Özel renklerde koyu ve açık görünüm için ayrı paletler: vurgu, arka plan, kart, metin.
   Her rengi kod (#RRGGBB), kaydırıcılar, kayıtlı renkler ya da hazır renklerle seçersin. Kayıtlı renkler satırına
   + ile seçili renk eklenir (en çok 12), basılı tutunca silinir. "Varsayılana dön" ve "Sistem renkleri" düğmeleri
@@ -247,6 +247,7 @@ Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https:
 - 0.19.0: ad Notification Tamer, paket `com.gursubilisim.notificationtamer`, komut izni ve liste dosyası yeni adlarla
   (eski liste ilk açılışta taşınır); kanca sürümü 16; GPL-3.0 lisansı; Hakkında penceresi. Durum çubuğu, üst bar
   ve sekmeler kart renginde başlık bloğu; sekmeler ayrı tonlarda, aralarında ve üst barla aralarında çizgi.
+- 0.19.1: koyu görünümün varsayılan kart rengi #121212.
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve

@@ -53,6 +53,8 @@ final class Tema {
 
     /** İlk kurulumdaki arka plan; koyu ve açık görünümde aynı. */
     static final int VARSAYILAN_ARKA_PLAN = 0xFF4F88A3;
+    /** İlk kurulumdaki koyu görünüm kart rengi. */
+    static final int VARSAYILAN_KOYU_KART = 0xFF121212;
 
     // Yedek paletler (Android 11 ve öncesi, sistem kaynağı seçiliyken). Simgedeki yeşil üzerine.
     private static final int[] YEDEK_KOYU = {0xFF7FC8B2, 0xFF121614, 0xFF1D2422, 0xFFE3E8E5};
@@ -118,10 +120,11 @@ final class Tema {
                 c.getColor(android.R.color.system_neutral1_900)};
     }
 
-    /** İlk kurulum paleti: sistem paleti, arka plan VARSAYILAN_ARKA_PLAN. */
+    /** İlk kurulum paleti: sistem paleti, arka plan VARSAYILAN_ARKA_PLAN, koyu görünümde kart #121212. */
     static int[] varsayilanPalet(Context c, boolean koyuPalet) {
         int[] p = sistemPaleti(c, koyuPalet);
         p[ARKA_PLAN] = VARSAYILAN_ARKA_PLAN;
+        if (koyuPalet) p[KART] = VARSAYILAN_KOYU_KART;
         return p;
     }
 
