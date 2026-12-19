@@ -36,11 +36,36 @@ android {
         generateLocaleConfig = true
     }
 
+    // Yayın anahtarı: proje kökündeki notificationtamer-release.jks, parolası
+    // NOTIFICATIONTAMER_SIGNING_PASSWORD ortam değişkeninde. Yerelde IMZA_ANAHTARI.bat kurar,
+    // GitHub'da yayin.yml Secrets'tan yazar. İkisi de yoksa yayın sürümü imzasız kalır.
+    signingConfigs {
+        yayin {
+            def anahtar = rootProject.file('notificationtamer-release.jks')
+            def parola = System.getenv('NOTIFICATIONTAMER_SIGNING_PASSWORD')
+            if (anahtar.exists() && parola) {
+                storeFile = anahtar
+                storePassword = parola
+                keyAlias = 'notificationtamer'
+                keyPassword = parola
+            }
+        }
+    }
+
     buildTypes {
         release {
             // Küçültme kapalı: LSPosed kanca sınıfını assets/xposed_init içindeki adla bulur.
             minifyEnabled = false
+            if (signingConfigs.yayin.storeFile != null) {
+                signingConfig = signingConfigs.yayin
+            }
         }
+    }
+
+    lint {
+        // Weblate'ten gelen yarım çeviriler yayın derlemesini durdurmasın (eksik dizeler İngilizce
+        // görünür). Uygulama Play'de dağıtılmadığı için Play'in hedef API zorunluluğu da denetlenmez.
+        disable.addAll(['MissingTranslation', 'MissingQuantity', 'ExpiredTargetSdkVersion'])
     }
 
     compileOptions {

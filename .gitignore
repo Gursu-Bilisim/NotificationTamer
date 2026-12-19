@@ -11,3 +11,7 @@ gradle/wrapper/*.zip
 *-korunanlar*.txt
 _to_delete/
 .stignore
+
+# Yayin imza anahtari: depoya asla girmez (GitHub'da yalnizca Secrets)
+*.jks
+*.keystore

@@ -47,7 +47,20 @@ if exist "%GRADLE_ZIP%" if not exist "%GRADLE_HEDEF%\gradle-9.6.0-bin.zip" (
     echo Yerel Gradle zip dosyasi onbellege kopyalandi.
 )
 
-call gradlew.bat assembleDebug
+rem Yayin anahtari (notificationtamer-release.jks) ve parolasi (NOTIFICATIONTAMER_SIGNING_PASSWORD)
+rem varsa imzali yayin surumu derlenir; GitHub Releases'tan kurulanla ayni anahtar, birbirinin uzerine
+rem kurulur. Yoksa hata ayiklama anahtariyla. Anahtar ve parola kurulumu: IMZA_ANAHTARI.bat
+set "GOREV=assembleDebug"
+set "CIKTI=app\build\outputs\apk\debug\app-debug.apk"
+set "IMZA=hata ayiklama anahtari"
+if exist "notificationtamer-release.jks" if defined NOTIFICATIONTAMER_SIGNING_PASSWORD (
+    set "GOREV=assembleRelease"
+    set "CIKTI=app\build\outputs\apk\release\app-release.apk"
+    set "IMZA=yayin anahtari"
+)
+echo Imza: %IMZA%
+
+call gradlew.bat %GOREV%
 if errorlevel 1 (
     echo.
     echo Derleme basarisiz. Hata yukarida.
@@ -55,9 +68,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-copy /y "app\build\outputs\apk\debug\app-debug.apk" "NotificationTamer.apk" >nul
+copy /y "%CIKTI%" "NotificationTamer.apk" >nul
 echo.
-echo Hazir: %CD%\NotificationTamer.apk
+echo Hazir (%IMZA%): %CD%\NotificationTamer.apk
 pause
 exit /b 0
 
