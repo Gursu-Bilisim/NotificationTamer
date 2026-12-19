@@ -1,0 +1,20 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        // Xposed API (yalnızca derleme için, telefona LSPosed sağlar)
+        maven { url = 'https://api.xposed.info/' }
+    }
+}
+
+rootProject.name = 'NotificationTamer'
+include ':app'

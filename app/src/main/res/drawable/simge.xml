@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zil ve kalkan: sade vektör simge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#2E5E4E"
+        android:pathData="M24,2 L42,8 L42,22 C42,33 34.5,42 24,46 C13.5,42 6,33 6,22 L6,8 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,13 C20,13 17,16 17,20 L17,27 L14.5,30 L14.5,31.5 L33.5,31.5 L33.5,30 L31,27 L31,20 C31,16 28,13 24,13 Z M21,33 C21,34.7 22.3,36 24,36 C25.7,36 27,34.7 27,33 Z" />
+</vector>

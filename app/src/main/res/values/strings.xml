@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="uygulama_adi">Notification Tamer</string>
+    <string name="modul_aciklamasi">Seçilen uygulamaların kalıcı bildirimlerinin kaydırılmasını engeller, kaydırılan bildirimleri uygulamayı yeniden başlatmadan geri getirir.</string>
+</resources>

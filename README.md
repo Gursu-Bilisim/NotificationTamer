@@ -1,0 +1,54 @@
+# Notification Tamer
+
+LSPosed module that keeps the persistent notifications you choose from being swiped away and restores
+dismissed ones without restarting the app.
+
+Since Android 14, ongoing notifications can be swiped away. A removed notification only comes back when its
+app posts it again, and some apps (Brevent, for example) do not repost it even after a restart. Notification
+Tamer hooks `NotificationManagerService` in `system_server` and works per app:
+
+- **Persistent notifications:** the app's ongoing, foreground service and no-clear notifications get
+  `FLAG_NO_DISMISS`, the flag Android 14+ already uses for media and call notifications. They cannot be swiped.
+- **Channel protection:** every notification in a chosen channel becomes ongoing and stops closing on tap.
+- **Block deletion:** the app cannot remove its own protected notification, only update it. When the app posts a
+  newer protected notification in the same channel, the older one may still be removed.
+- **Restore:** swiped notifications and protected ones the app removed itself are kept in memory. Restore posts
+  the copy again under the app's own package and uid, silently, with its actions and tap intent.
+
+Other features: protected list export and import (merge, match or replace, with a preview), search, sort and
+filter, a hook log, light and dark themes with custom colors.
+
+## Requirements
+
+- Root and LSPosed. Scope: **System Framework**.
+- Android 9 (API 28) or later. Tested on Android 16 (LineageOS 23) and Android 17 (BaikalOS). Code paths for
+  Android 9, 10 and 11 exist but are not tested.
+- The APK contains only Java code and runs on 32-bit and 64-bit devices.
+
+## Install
+
+1. Build the APK (below) or download the `NotificationTamer-apk` artifact from the latest Actions run.
+2. Install it and enable it in LSPosed with **System Framework** in scope.
+3. Reboot. The hooks are installed when `system_server` starts.
+4. Open Notification Tamer. The subtitle should read "Modül etkin (sürüm 16)" (module active, version 16).
+
+## Build
+
+- **Windows:** install Android Studio, then run `DERLE.bat`. The APK is written as `NotificationTamer.apk`.
+- **Any platform:** `./gradlew assembleDebug`. Gradle 9.6.0 needs Java 17 or later.
+- **GitHub Actions:** every push builds a debug APK.
+
+Builds are signed with the local debug key, so a build from another machine cannot update an installed one.
+
+## Language
+
+The interface is currently in Turkish. English and community translations are planned.
+The detailed documentation is in Turkish: [OKUBENI.md](OKUBENI.md).
+
+## License
+
+Copyright (C) 2026 Gürsu Bilişim (https://gursubilisim.com)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License version 3 as published by the Free Software Foundation. It is distributed without any warranty.
+See [LICENSE](LICENSE).

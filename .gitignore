@@ -1,0 +1,13 @@
+.gradle/
+.idea/
+build/
+app/build/
+local.properties
+*.apk
+*.iml
+
+# Yerel dosyalar: Gradle dagitimi (100 MB uzeri), disa aktarilan listeler, esitleme ayari
+gradle/wrapper/*.zip
+*-korunanlar*.txt
+_to_delete/
+.stignore
