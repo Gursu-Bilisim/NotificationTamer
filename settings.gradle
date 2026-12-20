@@ -11,10 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Xposed API (yalnızca derleme için, telefona LSPosed sağlar)
-        maven { url = 'https://api.xposed.info/' }
     }
 }
 
 rootProject.name = 'NotificationTamer'
 include ':app'
+// Eski Xposed API'sinin derleme amaçlı taslağı (api.xposed.info yerine)
+include ':eski-xposed-api'

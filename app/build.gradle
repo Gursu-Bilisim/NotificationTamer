@@ -23,8 +23,8 @@ android {
         }
         buildConfigField 'String[]', 'DILLER',
                 '{' + diller.unique().sort().collect { '"' + it + '"' }.join(', ') + '}'
-        versionCode = 22
-        versionName = '0.20.0'
+        versionCode = 23
+        versionName = '0.21.0'
     }
 
     buildFeatures {
@@ -75,5 +75,8 @@ android {
 }
 
 dependencies {
-    compileOnly 'de.robv.android.xposed:api:82'
+    // Yalnızca derleme için; telefonda çerçeve (LSPosed, Vector) sağlar, APK'ya girmez.
+    // libxposed API: Maven Central, Apache 2.0. Eski API 82: depodaki taslak modül.
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    compileOnly project(':eski-xposed-api')
 }

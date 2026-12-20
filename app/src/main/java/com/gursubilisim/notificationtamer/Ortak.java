@@ -5,7 +5,7 @@ final class Ortak {
     private Ortak() {}
 
     /** Kancanın sürümü; uygulama ile kanca uyuşmazsa ekranda görünür. */
-    static final int SURUM = 17;
+    static final int SURUM = 18;
 
     /** Komut yayınlarını göndermek için gereken imza izni. */
     static final String IZIN = "com.gursubilisim.notificationtamer.permission.COMMAND";

@@ -29,11 +29,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
  * system_server içinde çalışan kancalar (LSPosed kapsamı: Sistem Çerçevesi).
@@ -51,7 +46,18 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  * Geri getirme, saklanan kopyayı enqueueNotificationInternal ile uygulamanın kendi paketi ve
  * uid'iyle yeniden kuyruğa alır. Uygulama yeniden başlatılmaz.
  */
-public class SistemKancasi implements IXposedHookLoadPackage {
+final class SistemKancasi {
+    private SistemKancasi() {
+    }
+
+    /**
+     * Kancalar kurulunca süreç genelinde konan işaret. İki giriş (ModernGiris, EskiGiris) ayrı
+     * sınıf yükleyicilerinde olabilir; sistem özelliği hepsinde ortak, böylece kancalar bir kez kurulur.
+     */
+    private static final String KURULDU_OZELLIGI = "com.gursubilisim.notificationtamer.hooked";
+
+    /** Kancaları kuran çerçeve bağlantısı; günlük de buradan çerçeveye yazılır. */
+    private static volatile Kanca.Kancaci kancaci;
 
     private static final String NMS_SINIFI =
             "com.android.server.notification.NotificationManagerService";
@@ -119,20 +125,28 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         }
     }
 
-    @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
-        if (!"android".equals(lpparam.packageName)) {
-            return;
+    /** system_server açılırken girişlerden biri çağırır. */
+    static void kur(ClassLoader yukleyici, Kanca.Kancaci k) {
+        synchronized (System.class) {
+            String onceki = System.getProperty(KURULDU_OZELLIGI);
+            if (onceki != null) {
+                k.gunluk("Hooks already installed through " + onceki + "; skipping " + k.cerceve());
+                return;
+            }
+            System.setProperty(KURULDU_OZELLIGI, k.cerceve());
         }
-        ClassLoader yukleyici = lpparam.classLoader;
+        kancaci = k;
+        synchronized (kancaOzeti) {
+            kancaOzeti.append("Framework: ").append(k.cerceve());
+        }
         Class<?> nmsSinifi;
         try {
-            nmsSinifi = XposedHelpers.findClass(NMS_SINIFI, yukleyici);
+            nmsSinifi = Yansima.sinif(NMS_SINIFI, yukleyici);
         } catch (Throwable t) {
             yaz("NotificationManagerService not found: " + t);
             return;
         }
-        yaz("Loaded into system_server, version " + Ortak.SURUM);
+        yaz("Loaded into system_server, version " + Ortak.SURUM + ", " + k.cerceve());
 
         kancaDuzelt(nmsSinifi);
         kancaKaydirilamaz(nmsSinifi);
@@ -147,15 +161,15 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     /** fixNotification(Notification notification, String pkg, ...) çıkışında bayrağı koyar. */
     private static void kancaDuzelt(Class<?> nmsSinifi) {
         try {
-            Set<XC_MethodHook.Unhook> s = XposedBridge.hookAllMethods(nmsSinifi,
-                    "fixNotification", new XC_MethodHook() {
+            int s = hepsiniKancala(nmsSinifi,
+                    "fixNotification", new Kanca.Isleyici() {
                         @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            if (param.getThrowable() != null || param.args.length < 2) return;
-                            if (!(param.args[0] instanceof Notification)
-                                    || !(param.args[1] instanceof String)) return;
-                            Notification n = (Notification) param.args[0];
-                            String paket = (String) param.args[1];
+                        void sonra(Kanca.Cagri param) {
+                            if (param.hata != null || param.arg.length < 2) return;
+                            if (!(param.arg[0] instanceof Notification)
+                                    || !(param.arg[1] instanceof String)) return;
+                            Notification n = (Notification) param.arg[0];
+                            String paket = (String) param.arg[1];
                             if (!korunuyorMu(paket)) return;
                             boolean kanalKorunuyor = kanalKorunuyorMu(paket, n.getChannelId());
                             if (kanalKorunuyor) {
@@ -170,8 +184,8 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                                 n.flags |= BAYRAK_KAYDIRILAMAZ;
                             }
                             if (!Boolean.TRUE.equals(bizGonderiyoruz.get())) {
-                                Object id = param.args.length > 3 ? param.args[3] : "?";
-                                Object etiket = param.args.length > 2 ? param.args[2] : null;
+                                Object id = param.arg.length > 3 ? param.arg[3] : "?";
+                                Object etiket = param.arg.length > 2 ? param.arg[2] : null;
                                 // Sık güncellenen bildirimler (CPU, pil ölçerleri) günlüğü
                                 // doldurmasın: yalnızca bayraklar ya da kanal değişince yaz.
                                 String anahtar = paket + "|" + etiket + "|" + id;
@@ -187,7 +201,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                             }
                         }
                     });
-            ozet("fixNotification", s.size());
+            ozet("fixNotification", s);
         } catch (Throwable t) {
             ozet("fixNotification", 0);
             yaz("fixNotification hook failed: " + t);
@@ -196,30 +210,30 @@ public class SistemKancasi implements IXposedHookLoadPackage {
 
     private static void kancaKaydirilamaz(Class<?> nmsSinifi) {
         try {
-            Set<XC_MethodHook.Unhook> s = XposedBridge.hookAllMethods(nmsSinifi,
-                    "canBeNonDismissible", new XC_MethodHook() {
+            int s = hepsiniKancala(nmsSinifi,
+                    "canBeNonDismissible", new Kanca.Isleyici() {
                         @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            if (Boolean.TRUE.equals(param.getResult())) {
+                        void sonra(Kanca.Cagri param) {
+                            if (param.hata != null || Boolean.TRUE.equals(param.sonuc)) {
                                 return;
                             }
-                            Object ilk = param.args.length > 0 ? param.args[0] : null;
+                            Object ilk = param.arg.length > 0 ? param.arg[0] : null;
                             if (!(ilk instanceof ApplicationInfo)) {
                                 return;
                             }
                             String paket = ((ApplicationInfo) ilk).packageName;
                             if (paketKorunuyorMu(paket)) {
-                                param.setResult(true);
+                                param.sonucAyarla(true);
                             }
                         }
                     });
-            if (s.isEmpty() && android.os.Build.VERSION.SDK_INT < 34) {
+            if (s == 0 && android.os.Build.VERSION.SDK_INT < 34) {
                 synchronized (kancaOzeti) {
                     if (kancaOzeti.length() > 0) kancaOzeti.append('\n');
                     kancaOzeti.append("– canBeNonDismissible (absent before Android 14, not needed)");
                 }
             } else {
-                ozet("canBeNonDismissible", s.size());
+                ozet("canBeNonDismissible", s);
             }
         } catch (Throwable t) {
             ozet("canBeNonDismissible", 0);
@@ -234,7 +248,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
      */
     private static void kancaIptal(Class<?> nmsSinifi, ClassLoader yukleyici) {
         try {
-            Class<?> kayitSinifi = XposedHelpers.findClass(KAYIT_SINIFI, yukleyici);
+            Class<?> kayitSinifi = Yansima.sinif(KAYIT_SINIFI, yukleyici);
             Method secilen = null;
             for (Method m : nmsSinifi.getDeclaredMethods()) {
                 if (!m.getName().equals("cancelNotificationLocked")) continue;
@@ -250,13 +264,13 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 yaz("cancelNotificationLocked not found in the expected form");
                 return;
             }
-            XposedBridge.hookMethod(secilen, new XC_MethodHook() {
+            kancaci.kancala(secilen, new Kanca.Isleyici() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    int neden = (Integer) param.args[2];
+                void once(Kanca.Cagri param) {
+                    int neden = (Integer) param.arg[2];
                     try {
                         StatusBarNotification sbn = (StatusBarNotification)
-                                sbnAl(param.args[0]);
+                                sbnAl(param.arg[0]);
                         if (neden == NEDEN_KAYDIRMA || neden == NEDEN_TUMUNU_SIL) {
                             kaydet(sbn.clone(), neden);
                         } else if (korunuyorMu(sbn.getPackageName())) {
@@ -305,20 +319,21 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     private static void kancaUygulamaSilmesi(Class<?> nmsSinifi) {
         // Tek bildirim: CancelNotificationRunnable.run()
         try {
-            Class<?> isSinifi = XposedHelpers.findClass(
+            Class<?> isSinifi = Yansima.sinif(
                     NMS_SINIFI + "$CancelNotificationRunnable", nmsSinifi.getClassLoader());
-            XposedHelpers.findAndHookMethod(isSinifi, "run", new XC_MethodHook() {
+            Method calistir = isSinifi.getDeclaredMethod("run");
+            kancaci.kancala(calistir, new Kanca.Isleyici() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    Object is = param.thisObject;
-                    int neden = XposedHelpers.getIntField(is, "mReason");
+                void once(Kanca.Cagri param) {
+                    Object is = param.nesne;
+                    int neden = Yansima.tamsayiAlani(is, "mReason");
                     if (neden != NEDEN_UYGULAMA_SILDI && neden != NEDEN_UYGULAMA_HEPSINI_SILDI) {
                         return;
                     }
-                    String paket = (String) XposedHelpers.getObjectField(is, "mPkg");
+                    String paket = (String) Yansima.nesneAlani(is, "mPkg");
                     if (!silinemezMi(paket)) return;
-                    int id = XposedHelpers.getIntField(is, "mId");
-                    String etiket = (String) XposedHelpers.getObjectField(is, "mTag");
+                    int id = Yansima.tamsayiAlani(is, "mId");
+                    String etiket = (String) Yansima.nesneAlani(is, "mTag");
                     int durum = silmeDurumu(paket, etiket, id);
                     if (durum == SILME_HEDEF_YOK) return;
                     if (durum == SILME_KANALDA_BASKASI_VAR) {
@@ -354,20 +369,20 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                 continue;
             }
             try {
-                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                kancaci.kancala(m, new Kanca.Isleyici() {
                     @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        int neden = (Integer) param.args[nedenSira];
+                    void once(Kanca.Cagri param) {
+                        int neden = (Integer) param.arg[nedenSira];
                         if (neden != NEDEN_UYGULAMA_SILDI && neden != NEDEN_UYGULAMA_HEPSINI_SILDI) {
                             return;
                         }
-                        String paket = (String) param.args[paketSira];
+                        String paket = (String) param.arg[paketSira];
                         if (!silinemezMi(paket)) return;
-                        param.args[bayrakSira] = (Integer) param.args[bayrakSira]
+                        param.arg[bayrakSira] = (Integer) param.arg[bayrakSira]
                                 | BAYRAK_KAYDIRILAMAZ;
                         yaz("App removal blocked (reason "
                                 + nedenAdi(neden) + "): " + paket
-                                + (kimlikSira >= 0 ? " id=" + param.args[kimlikSira] : " all"));
+                                + (kimlikSira >= 0 ? " id=" + param.arg[kimlikSira] : " all"));
                     }
                 });
                 kurulan++;
@@ -398,9 +413,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
      */
     private static int silmeDurumu(String paket, String etiket, int id) {
         if (nms == null) return SILME_HEDEF_YOK;
-        Object kilit = XposedHelpers.getObjectField(nms, "mNotificationLock");
+        Object kilit = Yansima.nesneAlani(nms, "mNotificationLock");
         synchronized (kilit) {
-            List<?> etkinler = (List<?>) XposedHelpers.getObjectField(nms, "mNotificationList");
+            List<?> etkinler = (List<?>) Yansima.nesneAlani(nms, "mNotificationList");
             StatusBarNotification hedef = null;
             for (Object r : etkinler) {
                 StatusBarNotification sbn =
@@ -421,7 +436,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             // 200 ms geciktirir (DELAY_FOR_ASSISTANT_TIME), silme ise hemen çalışır. Brevent yeni
             // durumu gönderip hemen eskisini sildiğinde yeni durum o an mEnqueuedNotifications'ta.
             List<Object> adaylar = new ArrayList<>(etkinler);
-            Object kuyruk = XposedHelpers.getObjectField(nms, "mEnqueuedNotifications");
+            Object kuyruk = Yansima.nesneAlani(nms, "mEnqueuedNotifications");
             if (kuyruk instanceof List) adaylar.addAll((List<?>) kuyruk);
             for (Object r : adaylar) {
                 StatusBarNotification sbn =
@@ -448,15 +463,15 @@ public class SistemKancasi implements IXposedHookLoadPackage {
      * vekille (Proxy) sarılır. Koşul zaten varsa false döner (günlüğe yazılmaz).
      */
     private static boolean silmeKosulunuDaralt(Object is) throws Exception {
-        java.lang.reflect.Field alan = XposedHelpers.findFieldIfExists(is.getClass(),
+        java.lang.reflect.Field alan = Yansima.alanVarsa(is.getClass(),
                 "mMustNotHaveFlags");
         if (alan != null) {
-            int bayraklar = XposedHelpers.getIntField(is, "mMustNotHaveFlags");
+            int bayraklar = Yansima.tamsayiAlani(is, "mMustNotHaveFlags");
             if ((bayraklar & BAYRAK_KAYDIRILAMAZ) != 0) return false;
-            XposedHelpers.setIntField(is, "mMustNotHaveFlags", bayraklar | BAYRAK_KAYDIRILAMAZ);
+            Yansima.tamsayiAlaniYaz(is, "mMustNotHaveFlags", bayraklar | BAYRAK_KAYDIRILAMAZ);
             return true;
         }
-        java.lang.reflect.Field denetleyiciAlani = XposedHelpers.findField(is.getClass(),
+        java.lang.reflect.Field denetleyiciAlani = Yansima.alan(is.getClass(),
                 "mFlagChecker");
         Object ozgun = denetleyiciAlani.get(is);
         if (ozgun != null && java.lang.reflect.Proxy.isProxyClass(ozgun.getClass())) return false;
@@ -482,18 +497,19 @@ public class SistemKancasi implements IXposedHookLoadPackage {
 
     private static void kancaAcilis(Class<?> nmsSinifi) {
         try {
-            Set<XC_MethodHook.Unhook> s = XposedBridge.hookAllMethods(nmsSinifi, "onBootPhase",
-                    new XC_MethodHook() {
+            int s = hepsiniKancala(nmsSinifi, "onBootPhase",
+                    new Kanca.Isleyici() {
                         @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            nms = param.thisObject;
-                            int asama = (Integer) param.args[0];
+                        void sonra(Kanca.Cagri param) {
+                            if (param.hata != null) return;
+                            nms = param.nesne;
+                            int asama = (Integer) param.arg[0];
                             if (asama >= ASAMA_UCUNCU_TARAF) {
                                 aliciyiKaydet();
                             }
                         }
                     });
-            ozet("onBootPhase", s.size());
+            ozet("onBootPhase", s);
         } catch (Throwable t) {
             ozet("onBootPhase", 0);
             yaz("onBootPhase hook failed: " + t);
@@ -527,8 +543,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             Class<?>[] tur = new Class<?>[temel.length + ek.length];
             System.arraycopy(temel, 0, tur, 0, temel.length);
             System.arraycopy(ek, 0, tur, temel.length, ek.length);
-            m = XposedHelpers.findMethodExactIfExists(nmsSinifi, "enqueueNotificationInternal",
-                    (Object[]) tur);
+            m = Yansima.metotTamVarsa(nmsSinifi, "enqueueNotificationInternal", tur);
             if (m != null) {
                 kuyrukBicimi = tur.length;
                 break;
@@ -548,7 +563,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     private static synchronized void aliciyiKaydet() {
         if (aliciKayitli || nms == null) return;
         try {
-            Context baglam = (Context) XposedHelpers.callMethod(nms, "getContext");
+            Context baglam = (Context) Yansima.cagir(nms, "getContext");
             HandlerThread is = new HandlerThread("NotificationTamer");
             is.start();
             IntentFilter filtre = new IntentFilter();
@@ -771,9 +786,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         String paket = bolu < 0 ? girdi : girdi.substring(0, bolu);
         String kanal = bolu < 0 ? null : girdi.substring(bolu + 1);
         List<StatusBarNotification> liste = new ArrayList<>();
-        Object kilit = XposedHelpers.getObjectField(nms, "mNotificationLock");
+        Object kilit = Yansima.nesneAlani(nms, "mNotificationLock");
         synchronized (kilit) {
-            List<?> etkinler = (List<?>) XposedHelpers.getObjectField(nms, "mNotificationList");
+            List<?> etkinler = (List<?>) Yansima.nesneAlani(nms, "mNotificationList");
             for (Object r : etkinler) {
                 StatusBarNotification sbn =
                         (StatusBarNotification) sbnAl(r);
@@ -807,7 +822,7 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         }
         try {
             android.app.ActivityManager am = baglam.getSystemService(android.app.ActivityManager.class);
-            XposedHelpers.callMethod(am, "forceStopPackage", paket);
+            Yansima.cagir(am, "forceStopPackage", paket);
             yaz("Start: " + paket + " force stopped");
             android.content.pm.PackageManager pm = baglam.getPackageManager();
             int uid = pm.getApplicationInfo(paket, 0).uid;
@@ -910,8 +925,8 @@ public class SistemKancasi implements IXposedHookLoadPackage {
             }
         }
         try {
-            Context baglam = (Context) XposedHelpers.callMethod(nms, "getContext");
-            Object servis = XposedHelpers.getObjectField(nms, "mService");
+            Context baglam = (Context) Yansima.cagir(nms, "getContext");
+            Object servis = Yansima.nesneAlani(nms, "mService");
             List<String> yukluOlmayanlar = new ArrayList<>();
             for (String paket : paketler) {
                 int uid;
@@ -923,9 +938,9 @@ public class SistemKancasi implements IXposedHookLoadPackage {
                     continue;
                 }
                 try {
-                    Object dilim = XposedHelpers.callMethod(servis,
+                    Object dilim = Yansima.cagir(servis,
                             "getNotificationChannelsForPackage", paket, uid, false);
-                    List<?> liste = (List<?>) XposedHelpers.callMethod(dilim, "getList");
+                    List<?> liste = (List<?>) Yansima.cagir(dilim, "getList");
                     List<String> ogeler = new ArrayList<>();
                     for (Object o : liste) {
                         android.app.NotificationChannel k = (android.app.NotificationChannel) o;
@@ -978,14 +993,14 @@ public class SistemKancasi implements IXposedHookLoadPackage {
         }
         if (nms == null) return sonuc;
         try {
-            Object arsiv = XposedHelpers.getObjectField(nms, "mArchive");
+            Object arsiv = Yansima.nesneAlani(nms, "mArchive");
             // Android 16: ayrı mBufferLock nesnesi; daha eskilerde sistem arşivin kendisiyle kilitler.
-            Object kilit = XposedHelpers.findFieldIfExists(arsiv.getClass(), "mBufferLock") != null
-                    ? XposedHelpers.getObjectField(arsiv, "mBufferLock") : arsiv;
+            Object kilit = Yansima.alanVarsa(arsiv.getClass(), "mBufferLock") != null
+                    ? Yansima.nesneAlani(arsiv, "mBufferLock") : arsiv;
             List<Pair<?, ?>> kopya = new ArrayList<>();
             synchronized (kilit) {
                 java.util.Deque<?> tampon =
-                        (java.util.Deque<?>) XposedHelpers.getObjectField(arsiv, "mBuffer");
+                        (java.util.Deque<?>) Yansima.nesneAlani(arsiv, "mBuffer");
                 Iterator<?> it = tampon.descendingIterator();
                 while (it.hasNext()) {
                     Object o = it.next();
@@ -1095,16 +1110,16 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     /** NotificationRecord'un bildirimi: Android 11 ve sonrası getSbn(), 9 ve 10'da sbn alanı. */
     private static StatusBarNotification sbnAl(Object kayit) {
         try {
-            return (StatusBarNotification) XposedHelpers.callMethod(kayit, "getSbn");
+            return (StatusBarNotification) Yansima.cagir(kayit, "getSbn");
         } catch (NoSuchMethodError e) {
-            return (StatusBarNotification) XposedHelpers.getObjectField(kayit, "sbn");
+            return (StatusBarNotification) Yansima.nesneAlani(kayit, "sbn");
         }
     }
 
     /** StatusBarNotification.getInitialPid() gizli API; uygulama SDK'sında yok, yansımayla okunur. */
     private static int ilkPid(StatusBarNotification sbn) {
         try {
-            return (Integer) XposedHelpers.callMethod(sbn, "getInitialPid");
+            return (Integer) Yansima.cagir(sbn, "getInitialPid");
         } catch (Throwable t) {
             return 0;
         }
@@ -1200,6 +1215,18 @@ public class SistemKancasi implements IXposedHookLoadPackage {
 
     // ---------------------------------------------------------------- yardımcılar
 
+    /** Sınıfta bu adla tanımlı bütün metotları kancalar; kancalanan sayısını döndürür. */
+    private static int hepsiniKancala(Class<?> sinif, String ad, Kanca.Isleyici isleyici)
+            throws Throwable {
+        int sayi = 0;
+        for (Method m : sinif.getDeclaredMethods()) {
+            if (!m.getName().equals(ad)) continue;
+            kancaci.kancala(m, isleyici);
+            sayi++;
+        }
+        return sayi;
+    }
+
     private static boolean bosDegil(String s) {
         return s != null && !s.trim().isEmpty();
     }
@@ -1213,7 +1240,8 @@ public class SistemKancasi implements IXposedHookLoadPackage {
     }
 
     private static void yaz(String ileti) {
-        XposedBridge.log("NotificationTamer: " + ileti);
+        Kanca.Kancaci k = kancaci;
+        if (k != null) k.gunluk(ileti);
         String satir = new SimpleDateFormat("dd.MM HH:mm:ss", Locale.ROOT).format(new Date())
                 + "  " + ileti;
         synchronized (gunluk) {

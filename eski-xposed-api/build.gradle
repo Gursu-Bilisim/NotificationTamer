@@ -1,0 +1,12 @@
+// Eski Xposed API'sinin (rovo89, API 82) modülün kullandığı kısmı, yalnızca derleme için.
+// Uygulamaya girmez (app/build.gradle'da compileOnly); telefonda sınıfları çerçeve sağlar.
+// api.xposed.info'ya bağımlılık kalmasın diye (F-Droid yalnızca belirli Maven depolarına izin
+// veriyor) imzalar burada yeniden tanımlandı. İmzalar özgün API ile aynı olmalı.
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}

@@ -17,6 +17,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/simge"
+        android:description="@string/module_description"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Tema">
@@ -30,6 +31,7 @@
             </intent-filter>
         </activity>
 
+        <!-- Eski Xposed API (82) bilgileri; yeni API META-INF/xposed altındaki dosyaları kullanır. -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
