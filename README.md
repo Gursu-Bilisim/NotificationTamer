@@ -20,7 +20,9 @@ filter, a hook log, light and dark themes with custom colors.
 
 ## Requirements
 
-- Root and LSPosed. Scope: **System Framework**.
+- Root and an Xposed framework, scope **System Framework**:
+  - LSPosed 2.x or Vector 2.1+: loaded through the modern libxposed API (101 or later).
+  - LSPosed 1.9.2, Vector 2.0 and older: loaded through the legacy Xposed API 82.
 - Android 9 (API 28) or later. Tested on Android 16 (LineageOS 23) and Android 17 (BaikalOS). Code paths for
   Android 9, 10 and 11 exist but are not tested.
 - The APK contains only Java code and runs on 32-bit and 64-bit devices.

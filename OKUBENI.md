@@ -48,7 +48,8 @@ Eski sürümlerde `FLAG_NO_DISMISS` (0x2000) yok; modül bu biti yalnızca kendi
 ## Kurulum
 
 1. APK'yı derleyin (aşağıda) ve telefona kurun.
-2. LSPosed > Modüller > Notification Tamer: etkinleştirin, kapsamda **Sistem Çerçevesi** seçili olsun.
+2. LSPosed > Modüller > Notification Tamer: etkinleştirin, kapsamda **Sistem Çerçevesi** seçili olsun. LSPosed 2.x
+   ve Vector 2.1+ kapsamı modülün kendi listesinden (`system`) alır ve değiştirilmesine izin vermez.
 3. Telefonu yeniden başlatın. Kancalar system_server açılırken kurulur; uygulamayı açıp kapatmak yetmez.
 4. Notification Tamer'ı açın. Üst barda "Modül etkin (sürüm 17)" yazmalı.
 5. Uygulama ekle ile korunacak uygulamayı seçin. O anda gösterilen kalıcı bildirimleri sessizce
@@ -127,7 +128,21 @@ için taşınmaz.
 
 ## Kancalar
 
-Hepsi `com.android.server.notification.NotificationManagerService` üzerinde:
+Modülün iki girişi var, kanca mantığı (`SistemKancasi`) ikisinde ortak:
+
+| Giriş | Çerçeve | Nasıl bulunur | Kapsam |
+|---|---|---|---|
+| `ModernGiris` (libxposed API, en az 101, hedef 102) | LSPosed 2.x, Vector 2.1 ve sonrası | `META-INF/xposed/java_init.list`, `module.prop`, `scope.list` | `system` (system_server) |
+| `EskiGiris` (eski Xposed API 82) | LSPosed 1.9.2, Vector 2.0 ve öncesi, libxposed'i bilmeyen çerçeveler | `assets/xposed_init`, manifestteki `xposed*` meta verileri | `android` (Sistem Çerçevesi) |
+
+Yeni çerçeveler `java_init.list` varken eski girişi kullanmaz. İkisi birden yüklenirse ilk çalışan
+`com.gursubilisim.notificationtamer.hooked` sistem özelliğini koyar, ikincisi kancaları yeniden kurmaz. Kullanılan
+çerçeve Günlük ve kancalar penceresinin ilk satırında ("Framework: …") ve LSPosed günlüğünde yazar.
+
+`Kanca` sınıfı çerçeveden bağımsız ara katman (kancala, önce/sonra işleyicisi, çağrı durumu); `Yansima` eski API'deki
+XposedHelpers'ın kullanılan kısmının karşılığı (yeni API bu yardımcıları sağlamıyor).
+
+Kancalananlar, hepsi `com.android.server.notification.NotificationManagerService` üzerinde:
 
 | Metot | İş |
 |---|---|
@@ -185,7 +200,10 @@ kopyalar. Zip depoya girmez (`.gitignore`).
 Araçlar: Gradle 9.6.0, Android Gradle eklentisi 9.5.3, derleme SDK'sı API 35. Gradle'ı Android Studio 2026.2 ile gelen
 JDK (Java 25) çalıştırır; `DERLE.bat` önce onu, sonra `JAVA_HOME`'u dener ve Java 17 ya da sonrasını kabul eder.
 
-Bağımlılık: `de.robv.android.xposed:api:82` (yalnızca derleme için; https://api.xposed.info/).
+Bağımlılıklar, yalnızca derleme için (APK'ya girmez, telefonda çerçeve sağlar):
+- `io.github.libxposed:api:102.0.0` (Maven Central, Apache 2.0).
+- Eski Xposed API 82: depodaki `eski-xposed-api` modülü, kullanılan sınıfların imzalarından oluşan taslak.
+  api.xposed.info'ya bağımlılık yok.
 
 ## İmza ve yayın
 
@@ -241,12 +259,15 @@ Plan (20.12.2026), sırasıyla:
 | LSPosed modül deposu (Xposed-Modules-Repo) | `[submission] com.gursubilisim.notificationtamer` başlıklı issue | gursubilisim.com DNS'ine `lsposed-modules-repo-verification=<GitHub kullanıcı adı>` TXT kaydı. Bot ayrı bir depo açar: kaynak kod yok, SUMMARY ve README var, her sürüm APK ekli olarak orada da yayınlanır (etiket `sürüm kodu-sürüm adı`, ör. `22-0.20.0`). Güncellemeler 3 iş günü içinde görünür | Bekliyor |
 | IzzyOnDroid | Codeberg IzzyOnDroid/repodata, issue şablonu | Bizim imzalı APK'larımızı dağıtır, ilk eklemede imzayı kaydeder; son 12 ayda güncellenmiş olmalı | Bekliyor |
 | OpenAPK | github.com/mobilenetworkltd/openapk, depoyu belirten issue | GitHub'ın "en son sürüm" bilgisi ön sürümleri saymaz; ilk kararlı sürümden sonra | Kararlı sürümü bekliyor |
-| F-Droid | Kaynaktan derleme başvurusu | Xposed API api.xposed.info'dan geliyor, izinli Maven depolarında değil: bağımlılık kaldırılmalı. F-Droid kendi anahtarıyla imzalar; aynı imza için yeniden üretilebilir derleme gerekir | Hazırlık gerekiyor |
+| F-Droid | Kaynaktan derleme başvurusu | Bağımlılık engeli 0.21.0'da kalktı (libxposed Maven Central'dan, eski API depodaki taslaktan). F-Droid kendi anahtarıyla imzalar; aynı imza için yeniden üretilebilir derleme gerekir | Hazırlık gerekiyor |
 | Weblate (çeviri) | Hosted Weblate, Libre plan | Onay listesinde en az 3 ay aktif geliştirme koşulu var; onaylanmayan proje 14 gün sonra kaldırılır. Reddedilirse Mart 2027'de aynı ayarlarla yeniden kurulur; o zamana kadar çeviriler GitHub pull request'iyle | Onay bekliyor |
 
 ## Klasör yapısı
 
 - `app/src/main/java/com/gursubilisim/notificationtamer/SistemKancasi.java`: system_server kancaları.
+- `…/ModernGiris.java`, `…/EskiGiris.java`: libxposed ve eski API girişleri; `…/Kanca.java`, `…/Yansima.java`: ara katman ve yansıma.
+- `app/src/main/resources/META-INF/xposed/`: libxposed girişi, sürüm ve kapsam bilgisi.
+- `eski-xposed-api/`: eski Xposed API'sinin derleme amaçlı taslağı.
 - `app/src/main/java/com/gursubilisim/notificationtamer/AnaEtkinlik.java`: ayar ekranı.
 - `app/src/main/java/com/gursubilisim/notificationtamer/Tema.java`: renkler.
 - `app/src/main/java/com/gursubilisim/notificationtamer/Ortak.java`: komut ve ek adları.
@@ -254,7 +275,7 @@ Plan (20.12.2026), sırasıyla:
 - `IMZA_ANAHTARI.bat`, `imza-anahtari.ps1`: yayın anahtarı kurulumu.
 - `.github/workflows/derle.yml`: her gönderimde derleme; `yayin.yml`: tek tıkla imzalı sürüm.
 - `CHANGELOG.md`: sürüm notları (İngilizce, GitHub Releases için).
-- `app/src/main/assets/xposed_init`: LSPosed'in yükleyeceği sınıf.
+- `app/src/main/assets/xposed_init`: eski API girişinin sınıfı.
 
 ## Durum (16.12.2026)
 
@@ -329,6 +350,7 @@ Plan (20.12.2026), sırasıyla:
   menüde Dil; Android 13+ sistem uygulama dili ayarı; sağdan sola dil desteği; kanca günlüğü İngilizce; kanca
   sonuçları dilden bağımsız kodlarla. Dışa aktarma dosyasının adı `notificationtamer-list.txt`. Kanca sürümü 17 (sonuç kodları ve İngilizce günlük için yeniden başlatma gerekir).
 - 0.20.0 sonrası: yayın imzası (IMZA_ANAHTARI.bat, imzalı DERLE.bat, GitHub Releases iş akışı).
+- 0.21.0: libxposed API 102 (en az 101) girişi; eski API 82 girişi yedek olarak kaldı; kanca sürümü 18.
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve
