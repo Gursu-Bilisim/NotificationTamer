@@ -2,13 +2,18 @@ name: Yayın
 
 # Actions > Yayın > Run workflow: app/build.gradle'daki versionName'i okur, v<versionName> etiketini ve
 # sürümü oluşturur, imzalı APK'yı ekler. Notlar: CHANGELOG.md'deki o sürümün bölümü ve
-# .github/surum-notu.md. 1.0 öncesi sürümler ön sürüm (pre-release) işaretlenir. Aynı sürüm zaten
-# yayındaysa durur; önce versionName artırılmalı.
+# .github/surum-notu.md. "Ön sürüm" kutusu işaretlenirse sürüm pre-release olur, işaretlenmezse normal
+# sürüm (Latest). Aynı sürüm zaten yayındaysa durur; önce versionName artırılmalı.
 # Releases > Draft a new release ile elle oluşturulan sürüme de imzalı APK eklenir (etiket v<versionName>).
 # Gerekli Secrets: SIGNING_KEYSTORE_BASE64, SIGNING_PASSWORD (IMZA_ANAHTARI.bat ile oluşturulur).
 
 on:
   workflow_dispatch:
+    inputs:
+      on_surum:
+        description: "Ön sürüm (pre-release) olarak yayınla"
+        type: boolean
+        default: false
   release:
     types: [published]
 
@@ -83,6 +88,7 @@ jobs:
       - name: Sürümü yayınla
         env:
           GH_TOKEN: ${{ github.token }}
+          ON_SURUM: ${{ inputs.on_surum }}
         run: |
           apk="NotificationTamer-$ETIKET.apk"
           if [ "$GITHUB_EVENT_NAME" = "release" ]; then
@@ -90,7 +96,7 @@ jobs:
             gh release edit "$ETIKET" --notes-file notlar.md
           else
             on=""
-            case "$SURUM" in 0.*) on="--prerelease" ;; esac
+            if [ "$ON_SURUM" = "true" ]; then on="--prerelease"; fi
             gh release create "$ETIKET" "$apk" --target "$GITHUB_SHA" \
               --title "Notification Tamer $ETIKET" --notes-file notlar.md $on
           fi

@@ -22,14 +22,16 @@ filter, a hook log, light and dark themes with custom colors.
 
 - Root and an Xposed framework, scope **System Framework**:
   - LSPosed 2.x or Vector 2.1+: loaded through the modern libxposed API (101 or later).
-  - LSPosed 1.9.2, Vector 2.0 and older: loaded through the legacy Xposed API 82.
+  - LSPosed 1.9.2, Vector 2.0 and older: loaded through the legacy Xposed API 82. This path is expected to
+    work but has not been tested since 0.21.0. Please report how it goes.
 - Android 9 (API 28) or later. Tested on Android 16 (LineageOS 23) and Android 17 (BaikalOS). Code paths for
   Android 9, 10 and 11 exist but are not tested.
 - The APK contains only Java code and runs on 32-bit and 64-bit devices.
 
 ## Install
 
-1. Build the APK (below) or download the `NotificationTamer-apk` artifact from the latest Actions run.
+1. Download `NotificationTamer-v<version>.apk` from [Releases](https://github.com/Gursu-Bilisim/NotificationTamer/releases)
+   or build it yourself (below).
 2. Install it and enable it in LSPosed with **System Framework** in scope.
 3. Reboot. The hooks are installed when `system_server` starts.
 4. Open Notification Tamer. The subtitle should read "Module active (version 17)".

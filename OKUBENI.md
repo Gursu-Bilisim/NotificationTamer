@@ -243,8 +243,8 @@ Derleme:
   yayın derlemesi (yalnızca yayın lint denetimi için).
 - Yayın: GitHub'da Actions > Yayın > Run workflow. `yayin.yml` `versionName`'i okur, `v<versionName>` etiketini ve
   sürümü oluşturur, imzalı APK'yı ekler. Notlar `CHANGELOG.md`'deki o sürümün bölümünden (İngilizce), kurulum metni
-  `.github/surum-notu.md`'den gelir; sonuna imza sertifikasının SHA-256 özeti eklenir. 1.0 öncesi sürümler ön sürüm
-  işaretlenir. Aynı sürüm zaten yayındaysa ya da `CHANGELOG.md`'de bölümü yoksa iş akışı durur. Releases > Draft
+  `.github/surum-notu.md`'den gelir; sonuna imza sertifikasının SHA-256 özeti eklenir. Run workflow
+  penceresindeki "Ön sürüm" kutusu işaretlenirse sürüm pre-release olur; varsayılan normal sürümdür. Aynı sürüm zaten yayındaysa ya da `CHANGELOG.md`'de bölümü yoksa iş akışı durur. Releases > Draft
   a new release ile elle oluşturulan sürüme de (etiket `v<versionName>`) APK eklenir.
 - Yayın derlemesinde lint `MissingTranslation`, `MissingQuantity` ve `ExpiredTargetSdkVersion` denetimlerini
   atlar: yarım çeviriler derlemeyi durdurmaz, Play'in hedef API kuralı bu uygulamaya uygulanmaz.
