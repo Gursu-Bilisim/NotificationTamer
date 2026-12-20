@@ -231,6 +231,19 @@ Derleme:
 - Yayın derlemesinde lint `MissingTranslation`, `MissingQuantity` ve `ExpiredTargetSdkVersion` denetimlerini
   atlar: yarım çeviriler derlemeyi durdurmaz, Play'in hedef API kuralı bu uygulamaya uygulanmaz.
 
+## Dağıtım
+
+Plan (20.12.2026), sırasıyla:
+
+| Kanal | Nasıl | Koşul ya da engel | Durum |
+|---|---|---|---|
+| GitHub Releases | Actions > Yayın > Run workflow | Yok | v0.20.0 yayında (ön sürüm) |
+| LSPosed modül deposu (Xposed-Modules-Repo) | `[submission] com.gursubilisim.notificationtamer` başlıklı issue | gursubilisim.com DNS'ine `lsposed-modules-repo-verification=<GitHub kullanıcı adı>` TXT kaydı. Bot ayrı bir depo açar: kaynak kod yok, SUMMARY ve README var, her sürüm APK ekli olarak orada da yayınlanır (etiket `sürüm kodu-sürüm adı`, ör. `22-0.20.0`). Güncellemeler 3 iş günü içinde görünür | Bekliyor |
+| IzzyOnDroid | Codeberg IzzyOnDroid/repodata, issue şablonu | Bizim imzalı APK'larımızı dağıtır, ilk eklemede imzayı kaydeder; son 12 ayda güncellenmiş olmalı | Bekliyor |
+| OpenAPK | github.com/mobilenetworkltd/openapk, depoyu belirten issue | GitHub'ın "en son sürüm" bilgisi ön sürümleri saymaz; ilk kararlı sürümden sonra | Kararlı sürümü bekliyor |
+| F-Droid | Kaynaktan derleme başvurusu | Xposed API api.xposed.info'dan geliyor, izinli Maven depolarında değil: bağımlılık kaldırılmalı. F-Droid kendi anahtarıyla imzalar; aynı imza için yeniden üretilebilir derleme gerekir | Hazırlık gerekiyor |
+| Weblate (çeviri) | Hosted Weblate, Libre plan | Onay listesinde en az 3 ay aktif geliştirme koşulu var; onaylanmayan proje 14 gün sonra kaldırılır. Reddedilirse Mart 2027'de aynı ayarlarla yeniden kurulur; o zamana kadar çeviriler GitHub pull request'iyle | Onay bekliyor |
+
 ## Klasör yapısı
 
 - `app/src/main/java/com/gursubilisim/notificationtamer/SistemKancasi.java`: system_server kancaları.
