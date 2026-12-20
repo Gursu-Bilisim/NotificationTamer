@@ -4,8 +4,7 @@ Each section becomes the notes of the GitHub release with the same version.
 
 ## 0.21.0
 
-- Uses the modern libxposed API (102, works with 101) on LSPosed 2.x and Vector 2.1+; LSPosed 2.x no longer
-  reports the module as using deprecated features.
+- Uses the modern libxposed API (102, works with 101) on LSPosed 2.x and Vector 2.1+.
 - The legacy Xposed API 82 entry stays for older frameworks such as LSPosed 1.9.2.
 - Log and hooks shows which framework and API loaded the module.
 - Reboot after updating (hook version 18).
