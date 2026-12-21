@@ -69,6 +69,12 @@ public class AnaEtkinlik extends Activity {
     private SharedPreferences gorunumAyarlari;
     /** Ayrıntısı açık kartlar (paket adları); yeniden çizimde korunur. */
     private final Set<String> acikKartlar = new HashSet<>();
+    /** Kartın özet satırının etiketi; yerinde güncellemede bulunur. */
+    private static final Object OZET_ETIKETI = new Object();
+    /** true iken anahtarların değişimi komut göndermez (yerinde güncelleme). */
+    private boolean anahtarSessiz;
+    /** Korunanlar listesi en az bir kez çizildi mi. */
+    private boolean korunanlarCizildi;
     private final Map<String, String> etiketOnbellegi = new java.util.HashMap<>();
 
     // Korunanlar listesinin son çizimde kullanılan verisi; arama ve filtre değişince yeniden çizilir.
@@ -859,12 +865,24 @@ public class AnaEtkinlik extends Activity {
                 : sistemKanallari.getStringArray(Ortak.YANIT_YUKLU_OLMAYANLAR);
         if (yo != null) java.util.Collections.addAll(yukluOlmayanlar, yo);
         korunanPaketler = new HashSet<>(paketKanallari.keySet());
+        // Kart, anahtar ve görünen paket kümesi aynı kalıyorsa kartlar yeniden kurulmaz; yalnızca
+        // özetler ve anahtarlar güncellenir. Yeniden kurulan düğmeler bir kare varsayılan renkte
+        // görünüyordu.
+        List<String> eskiGorunen = korunanlarCizildi ? gorunenPaketler() : null;
+        Map<String, Set<String>> eskiAnahtarlar = anahtarKumeleri();
+        Set<String> eskiYukluOlmayanlar = sonYukluOlmayanlar;
         sonGirdiler = girdiler;
         sonPaketKanallari = paketKanallari;
         sonSistemKanallari = sistemKanallari;
         sonYukluOlmayanlar = yukluOlmayanlar;
-        etiketOnbellegi.clear();
-        korunanlariCiz();
+        if (eskiGorunen != null && eskiGorunen.equals(gorunenPaketler())
+                && eskiAnahtarlar.equals(anahtarKumeleri())
+                && eskiYukluOlmayanlar.equals(yukluOlmayanlar)) {
+            korunanlariYerindeGuncelle();
+        } else {
+            etiketOnbellegi.clear();
+            korunanlariCiz();
+        }
 
         kayitlarKutusu.removeAllViews();
         String[] kimlik = d.getStringArray(Ortak.YANIT_KAYIT_KIMLIK);
@@ -915,9 +933,8 @@ public class AnaEtkinlik extends Activity {
      * Korunanlar listesini arama, filtre ve sıralamaya göre çizer. Yalnızca görünümü değiştirir;
      * arama ad, paket adı ve kanal adları ile kimliklerinde geçer.
      */
-    private void korunanlariCiz() {
-        if (korunanlarKutusu == null || siralamaSecici == null || filtreSecici == null) return;
-        korunanlarKutusu.removeAllViews();
+    /** Arama, filtre ve sıralamaya göre görünen paketler, sırasıyla. */
+    private List<String> gorunenPaketler() {
         PackageManager pm = getPackageManager();
         String aranan = aramaKutusu.getText().toString().trim().toLowerCase(yerel());
         int filtre = filtreSecici.getSelectedItemPosition();
@@ -947,6 +964,15 @@ public class AnaEtkinlik extends Activity {
         } else {
             gorunen.sort(adaGore);
         }
+        return gorunen;
+    }
+
+    private void korunanlariCiz() {
+        if (korunanlarKutusu == null || siralamaSecici == null || filtreSecici == null) return;
+        korunanlarKutusu.removeAllViews();
+        korunanlarCizildi = true;
+        PackageManager pm = getPackageManager();
+        List<String> gorunen = gorunenPaketler();
 
         int toplam = sonPaketKanallari.size();
         sekmeKorunan.setText(getString(R.string.tab_protected_count, gorunen.size() == toplam
@@ -966,6 +992,68 @@ public class AnaEtkinlik extends Activity {
                     sonYukluOlmayanlar.contains(paketAdi)), yer);
         }
         Tema.boya(korunanlarKutusu);
+    }
+
+    /** Her görünen kartın anahtar girdileri: paket -> {paket, paket/kanal..., silinemez:paket}. */
+    private Map<String, Set<String>> anahtarKumeleri() {
+        Map<String, Set<String>> m = new TreeMap<>();
+        for (Map.Entry<String, List<String>> e : sonPaketKanallari.entrySet()) {
+            String p = e.getKey();
+            Set<String> k = new java.util.TreeSet<>();
+            k.add(p);
+            k.add(Ortak.ONEK_SILINEMEZ + p);
+            // Kartta sistemin bildirdiği her kanal için bir anahtar ve ad; sistemde olmayan
+            // listedeki kanallar için de birer anahtar.
+            Set<String> sistemdekiler = new HashSet<>();
+            String[] sk = sonSistemKanallari == null ? null : sonSistemKanallari.getStringArray(p);
+            if (sk != null) {
+                for (String x : sk) {
+                    int ayrac = x.indexOf('\n');
+                    sistemdekiler.add(ayrac < 0 ? x : x.substring(0, ayrac));
+                    k.add(p + "/" + x);
+                }
+            }
+            for (String kanal : e.getValue()) {
+                if (!sistemdekiler.contains(kanal)) k.add(p + "/" + kanal);
+            }
+            m.put(p, k);
+        }
+        return m;
+    }
+
+    /** Kartları yeniden kurmadan özet satırlarını ve anahtarları son duruma getirir. */
+    private void korunanlariYerindeGuncelle() {
+        anahtarSessiz = true;
+        try {
+            for (int i = 0; i < korunanlarKutusu.getChildCount(); i++) {
+                View kart = korunanlarKutusu.getChildAt(i);
+                if (!(kart.getTag() instanceof String)) continue;
+                String paketAdi = (String) kart.getTag();
+                View ozet = kart.findViewWithTag(OZET_ETIKETI);
+                if (ozet instanceof TextView) {
+                    List<String> kanallar = sonPaketKanallari.get(paketAdi);
+                    ((TextView) ozet).setText(kartOzeti(paketAdi,
+                            kanallar == null ? new ArrayList<>() : kanallar,
+                            sonSistemKanallari == null ? null
+                                    : sonSistemKanallari.getStringArray(paketAdi),
+                            sonYukluOlmayanlar.contains(paketAdi)));
+                }
+                anahtarlariGuncelle(kart);
+            }
+        } finally {
+            anahtarSessiz = false;
+        }
+    }
+
+    private void anahtarlariGuncelle(View v) {
+        if (v instanceof Switch && v.getTag() instanceof String) {
+            Switch s = (Switch) v;
+            boolean olmali = sonGirdiler.contains((String) v.getTag());
+            if (s.isChecked() != olmali) s.setChecked(olmali);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) anahtarlariGuncelle(g.getChildAt(i));
+        }
     }
 
     /** Kartta görünen ad; yüklü değilse paket adı. Etiketler önbellekte. */
@@ -1031,6 +1119,7 @@ public class AnaEtkinlik extends Activity {
         kart.setOrientation(LinearLayout.VERTICAL);
         kart.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
         kart.setBackground(Tema.kartArkaPlani(this));
+        kart.setTag(paketAdi);
 
         boolean acik = acikKartlar.contains(paketAdi);
         TextView ad = new TextView(this);
@@ -1042,6 +1131,7 @@ public class AnaEtkinlik extends Activity {
         ozet.setText(kartOzeti(paketAdi, korunanKanallar, sistemKanallari, yukluDegil));
         ozet.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         ozet.setAlpha(0.75f);
+        ozet.setTag(OZET_ETIKETI);
         kart.addView(ozet);
 
         // Ayrıntılar: anahtarlar ve düğmeler. Ada ya da özete dokununca açılır, kapanır.
@@ -1125,9 +1215,13 @@ public class AnaEtkinlik extends Activity {
         Switch s = new Switch(this);
         s.setText(yazi);
         s.setChecked(acik);
+        s.setTag(girdi);
         s.setPaddingRelative(0, dp(4), 0, dp(4));
-        s.setOnCheckedChangeListener((dugme, yeni) -> komutGonder(
-                yeni ? Ortak.KOMUT_KORUNAN_EKLE : Ortak.KOMUT_KORUNAN_CIKAR, Ortak.EK_PAKET, girdi));
+        s.setOnCheckedChangeListener((dugme, yeni) -> {
+            if (anahtarSessiz) return;
+            komutGonder(yeni ? Ortak.KOMUT_KORUNAN_EKLE : Ortak.KOMUT_KORUNAN_CIKAR,
+                    Ortak.EK_PAKET, girdi);
+        });
         return s;
     }
 

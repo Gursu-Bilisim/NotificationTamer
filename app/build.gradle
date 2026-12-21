@@ -23,8 +23,8 @@ android {
         }
         buildConfigField 'String[]', 'DILLER',
                 '{' + diller.unique().sort().collect { '"' + it + '"' }.join(', ') + '}'
-        versionCode = 24
-        versionName = '0.21.1'
+        versionCode = 25
+        versionName = '0.21.2'
     }
 
     buildFeatures {

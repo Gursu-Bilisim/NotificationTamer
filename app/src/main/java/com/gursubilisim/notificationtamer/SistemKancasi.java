@@ -84,8 +84,17 @@ final class SistemKancasi {
     private static final int AZAMI_KAYIT = 50;
     private static final int AZAMI_GUNLUK = 200;
 
-    private static final File KORUNANLAR_DOSYASI =
-            new File("/data/system/notificationtamer_protected.txt");
+    /**
+     * Liste ve yedeği kendi klasöründe, ".list" uzantılı. Bazı root "optimizasyon" araçları açılışta
+     * /data/system/*.txt ve *.log dosyalarını siliyor (bramble'da FDE.AI); 0.21.1'e kadarki .txt
+     * dosyaları bu yüzden kayboluyordu.
+     */
+    private static final File KLASOR = new File("/data/system/notificationtamer");
+    private static final File KORUNANLAR_DOSYASI = new File(KLASOR, "protected.list");
+    /** 0.19.0 - 0.21.1 dosyaları; yeni dosya yoksa okunup taşınır, sonra silinir. */
+    private static final File TXT_DOSYASI = new File("/data/system/notificationtamer_protected.txt");
+    private static final File TXT_YEDEGI =
+            new File("/data/system/notificationtamer_protected_backup.txt");
     /** 0.18 ve öncesinin (Bildirim Koruyucu) dosyası; yeni dosya yoksa bir kez okunup taşınır, silinmez. */
     private static final File ESKI_KORUNANLAR_DOSYASI =
             new File("/data/system/bildirimkoruyucu_korunanlar.txt");
@@ -93,8 +102,7 @@ final class SistemKancasi {
      * Listenin kopyası: her başarılı okumada ve her kayıtta yazılır. Ana dosya yoksa ya da okunamazsa buradan okunur.
      * Adı ".bak" ile bitmemeli: AtomicFile "<ad>.bak" dosyasını kendi yarım kalmış yazmasının yedeği sayar.
      */
-    private static final File YEDEK_DOSYASI =
-            new File("/data/system/notificationtamer_protected_backup.txt");
+    private static final File YEDEK_DOSYASI = new File(KLASOR, "protected_backup.list");
 
     // Durum (system_server ömrü boyunca)
     private static volatile Object nms;
@@ -767,17 +775,27 @@ final class SistemKancasi {
                     + " overwritten. Reboot the phone.");
             return;
         }
-        if (dosyaVar(ESKI_KORUNANLAR_DOSYASI)) {
-            try {
-                korunanlar.addAll(dosyaOku(ESKI_KORUNANLAR_DOSYASI));
-            } catch (Throwable t) {
-                yaz("Could not read old protected list file: " + t);
+        if (!dosyaVar(YEDEK_DOSYASI)) {
+            // Eski konumlar, yeniden eskiye. Bildirim Koruyucu dosyası yerinde bırakılır.
+            for (File eski : new File[] {TXT_DOSYASI, TXT_YEDEGI, ESKI_KORUNANLAR_DOSYASI}) {
+                if (!dosyaVar(eski)) continue;
+                List<String> okunan;
+                try {
+                    okunan = dosyaOku(eski);
+                } catch (Throwable t) {
+                    yaz("Could not read old protected list file " + eski + ": " + t);
+                    continue;
+                }
+                korunanlar.addAll(okunan);
+                korunanlariKaydet();
+                yaz("Old list moved from " + eski + " to " + KORUNANLAR_DOSYASI + ": " + korunanlar);
+                if (KORUNANLAR_DOSYASI.exists()) {
+                    for (File txt : new File[] {TXT_DOSYASI, TXT_YEDEGI}) {
+                        new AtomicFile(txt).delete();
+                    }
+                }
                 return;
             }
-            korunanlariKaydet();
-            yaz("Old list moved from " + ESKI_KORUNANLAR_DOSYASI + " to " + KORUNANLAR_DOSYASI
-                    + " (old file left in place): " + korunanlar);
-            return;
         }
         if (dosyaVar(YEDEK_DOSYASI)) {
             yaz("Protected list file " + KORUNANLAR_DOSYASI + " is missing");
@@ -847,6 +865,10 @@ final class SistemKancasi {
         AtomicFile dosya = new AtomicFile(f);
         FileOutputStream c = null;
         try {
+            File klasor = f.getParentFile();
+            if (klasor != null && !klasor.isDirectory() && !klasor.mkdirs()) {
+                throw new java.io.IOException("Could not create " + klasor);
+            }
             c = dosya.startWrite();
             StringBuilder sb = new StringBuilder();
             for (String p : korunanlar) sb.append(p).append('\n');

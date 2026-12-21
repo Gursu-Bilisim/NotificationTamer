@@ -163,17 +163,23 @@ yayının sonuç verisine yazar. Alıcı `com.gursubilisim.notificationtamer.per
 düzeyinde olduğu için başka bir uygulama komut gönderemez. Yanıt gelmezse ekranda "Modül yanıt
 vermiyor" yazar.
 
-Korunanlar listesi `/data/system/notificationtamer_protected.txt` dosyasında, satır başına bir girdi:
-`paket`, `paket/kanal` ya da `silinemez:paket`. Kaydırılan bildirim kopyaları yalnızca bellekte; yeniden başlatınca silinir, çünkü içlerindeki
-PendingIntent'ler de yeniden başlatmada geçersiz olur. Yeni dosya yoksa ve 0.18 ve öncesinin
-`/data/system/bildirimkoruyucu_korunanlar.txt` dosyası varsa, kanca onu okuyup yeni dosyaya yazar; eski dosya silinmez.
+Korunanlar listesi `/data/system/notificationtamer/protected.list` dosyasında, satır başına bir girdi:
+`paket`, `paket/kanal` ya da `silinemez:paket`. Kaydırılan bildirim kopyaları yalnızca bellekte; yeniden başlatınca
+silinir, çünkü içlerindeki PendingIntent'ler de yeniden başlatmada geçersiz olur.
 
-Listenin bir kopyası `/data/system/notificationtamer_protected_backup.txt` dosyasında tutulur; her açılışta ve her
-değişiklikte yazılır. Adı `.bak` ile bitmez, çünkü AtomicFile `<ad>.bak` dosyasını kendi yarım kalmış yazmasının
-yedeği sayar ve okurken ana dosyanın yerine koyar. Ana dosya yoksa ya da okunamazsa liste yedekten yüklenir ve ana
-dosya yeniden yazılır. İkisi de okunamazsa liste o açılış boyunca kilitlenir: değişiklikler kaydedilmez, uygulama
-uyarı gösterir. Böylece boş başlayan bellekteki liste kayıtlı dosyanın üstüne yazılmaz (0.21.1, bramble'da LSPosed
-ve FolkPatch modül güncellemelerinden sonraki açılışlarda listenin sıfırlanması üzerine).
+Listenin bir kopyası aynı klasörde `protected_backup.list` dosyasında tutulur; her açılışta ve her değişiklikte
+yazılır. Adı `.bak` ile bitmez, çünkü AtomicFile `<ad>.bak` dosyasını kendi yarım kalmış yazmasının yedeği sayar ve
+okurken ana dosyanın yerine koyar. Ana dosya yoksa ya da okunamazsa liste yedekten yüklenir ve ana dosya yeniden
+yazılır. İkisi de okunamazsa liste o açılış boyunca kilitlenir: değişiklikler kaydedilmez, uygulama uyarı gösterir.
+Böylece boş başlayan bellekteki liste kayıtlı dosyanın üstüne yazılmaz.
+
+Klasör ve `.list` uzantısı 0.21.2'de geldi. 0.19.0 ile 0.21.1 arasında liste `/data/system/notificationtamer_protected.txt`
+dosyasındaydı. bramble'da FDE.AI (FeraVolt) açılıştan birkaç dakika sonra `rm -Rf /data/{...,system/*.{log,txt},...}`
+çalıştırıyor ve `/data/system` altındaki bütün `.txt` dosyalarını siliyordu; liste ve yedeği bir sonraki açılışta boş
+geliyordu. Sileni, açılışta `/data/system`'ı `inotifyd` ile izleyip silme anındaki süreç listesini kaydeden bir betikle
+bulduk. Yeni dosya yoksa kanca sırayla eski `.txt` dosyasını, eski `.txt` yedeğini ve 0.18 ve öncesinin
+`/data/system/bildirimkoruyucu_korunanlar.txt` dosyasını dener; ilk okunanı yeni yere yazar ve iki `.txt` dosyasını
+siler (Bildirim Koruyucu dosyası yerinde kalır).
 
 ## Sınırlar
 
@@ -359,6 +365,7 @@ Plan (20.12.2026), sırasıyla:
 - 0.20.0 sonrası: yayın imzası (IMZA_ANAHTARI.bat, imzalı DERLE.bat, GitHub Releases iş akışı).
 - 0.21.0: libxposed API 102 (en az 101) girişi; eski API 82 girişi yedek olarak kaldı; kanca sürümü 18.
 - 0.21.1: korunanlar listesinin yedek dosyası; okunamayan açılışta liste kilidi ve uyarı; kanca sürümü 19.
+- 0.21.2: liste `/data/system/notificationtamer/` klasörüne, `.list` uzantısıyla taşındı (FDE.AI `.txt` dosyalarını siliyordu); anahtarlar kartı yerinde güncelliyor; kanca sürümü 20.
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve

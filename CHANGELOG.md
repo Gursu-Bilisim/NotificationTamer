@@ -2,6 +2,12 @@
 
 Each section becomes the notes of the GitHub release with the same version.
 
+## 0.21.2
+
+- The protected list moved to `/data/system/notificationtamer/protected.list` (backup: `protected_backup.list`). Some root optimizer tools delete every `/data/system/*.txt` file, which emptied the list after a reboot. The old `.txt` files are read once, moved and removed.
+- Toggling a switch updates the card in place instead of rebuilding the list, so the buttons no longer flash and the list keeps its scroll position.
+- Reboot after updating (hook version 20).
+
 ## 0.21.1
 
 - The protected list is also kept in a backup file, written at every boot and every change. If the list file is missing or cannot be read, it is restored from the backup.
