@@ -268,8 +268,8 @@ Plan (20.12.2026), sırasıyla:
 
 | Kanal | Nasıl | Koşul ya da engel | Durum |
 |---|---|---|---|
-| GitHub Releases | Actions > Yayın > Run workflow | Yok | v0.21.0 yayında (ilk normal sürüm; v0.20.0 ön sürüm) |
-| LSPosed modül deposu (Xposed-Modules-Repo) | `[submission] com.gursubilisim.notificationtamer` başlıklı issue | gursubilisim.com DNS'ine `lsposed-modules-repo-verification=<GitHub kullanıcı adı>` TXT kaydı. Bot ayrı bir depo açar: kaynak kod yok, SUMMARY ve README var, her sürüm APK ekli olarak orada da yayınlanır (etiket `sürüm kodu-sürüm adı`, ör. `23-0.21.0`; `v` önekli etiket sürüm kodunu bozar). Açıklama ve web sitesi tarayıcıdan girilir, Claude oraya yazamaz. Güncellemeler 3 iş günü içinde görünür | Depo açıldı, 23-0.21.0 yayında |
+| GitHub Releases | Actions > Yayın > Run workflow | Yok | v0.21.2 yayında (normal sürümler 0.21.0 ve sonrası; v0.20.0 ön sürüm) |
+| LSPosed modül deposu (Xposed-Modules-Repo) | `[submission] com.gursubilisim.notificationtamer` başlıklı issue | gursubilisim.com DNS'ine `lsposed-modules-repo-verification=<GitHub kullanıcı adı>` TXT kaydı. Bot ayrı bir depo açar: kaynak kod yok, SUMMARY ve README var, her sürüm APK ekli olarak orada da yayınlanır (etiket `sürüm kodu-sürüm adı`, ör. `23-0.21.0`; `v` önekli etiket sürüm kodunu bozar). Açıklama ve web sitesi tarayıcıdan girilir, Claude oraya yazamaz. Güncellemeler 3 iş günü içinde görünür | Depo açıldı; 23-0.21.0 ve 25-0.21.2 yayında |
 | IzzyOnDroid | Codeberg IzzyOnDroid/repodata, issue şablonu | Bizim imzalı APK'larımızı dağıtır, ilk eklemede imzayı kaydeder; son 12 ayda güncellenmiş olmalı | Bekliyor |
 | OpenAPK | github.com/mobilenetworkltd/openapk, depoyu belirten issue | GitHub'ın "en son sürüm" bilgisi ön sürümleri saymaz | Başvurulabilir (v0.21.0 normal sürüm) |
 | F-Droid | Kaynaktan derleme başvurusu | Bağımlılık engeli 0.21.0'da kalktı (libxposed Maven Central'dan, eski API depodaki taslaktan). F-Droid kendi anahtarıyla imzalar; aynı imza için yeniden üretilebilir derleme gerekir | Hazırlık gerekiyor |
