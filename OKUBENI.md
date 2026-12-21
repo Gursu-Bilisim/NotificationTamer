@@ -174,9 +174,9 @@ yazılır. İkisi de okunamazsa liste o açılış boyunca kilitlenir: değişik
 Böylece boş başlayan bellekteki liste kayıtlı dosyanın üstüne yazılmaz.
 
 Klasör ve `.list` uzantısı 0.21.2'de geldi. 0.19.0 ile 0.21.1 arasında liste `/data/system/notificationtamer_protected.txt`
-dosyasındaydı. bramble'da FDE.AI (FeraVolt) açılıştan birkaç dakika sonra `rm -Rf /data/{...,system/*.{log,txt},...}`
+dosyasındaydı. bramble'da kalmış eski bir FDE.AI (FeraVolt) sürümü açılıştan birkaç dakika sonra `rm -Rf /data/{...,system/*.{log,txt},...}`
 çalıştırıyor ve `/data/system` altındaki bütün `.txt` dosyalarını siliyordu; liste ve yedeği bir sonraki açılışta boş
-geliyordu. Sileni, açılışta `/data/system`'ı `inotifyd` ile izleyip silme anındaki süreç listesini kaydeden bir betikle
+geliyordu. FDE.AI'ın yeni sürümleri bu temizliği yapmıyor; diğer cihazlarda sorun bu yüzden görülmedi. Sileni, açılışta `/data/system`'ı `inotifyd` ile izleyip silme anındaki süreç listesini kaydeden bir betikle
 bulduk. Yeni dosya yoksa kanca sırayla eski `.txt` dosyasını, eski `.txt` yedeğini ve 0.18 ve öncesinin
 `/data/system/bildirimkoruyucu_korunanlar.txt` dosyasını dener; ilk okunanı yeni yere yazar ve iki `.txt` dosyasını
 siler (Bildirim Koruyucu dosyası yerinde kalır).
