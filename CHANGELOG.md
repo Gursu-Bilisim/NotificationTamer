@@ -2,6 +2,12 @@
 
 Each section becomes the notes of the GitHub release with the same version.
 
+## 0.21.1
+
+- The protected list is also kept in a backup file, written at every boot and every change. If the list file is missing or cannot be read, it is restored from the backup.
+- If neither can be read, changes are not saved during that boot, so a partial list cannot overwrite the saved one. The app shows a warning.
+- Reboot after updating (hook version 19).
+
 ## 0.21.0
 
 - Uses the modern libxposed API (102, works with 101) on LSPosed 2.x and Vector 2.1+.

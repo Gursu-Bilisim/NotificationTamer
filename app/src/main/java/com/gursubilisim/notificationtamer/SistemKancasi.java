@@ -89,6 +89,12 @@ final class SistemKancasi {
     /** 0.18 ve öncesinin (Bildirim Koruyucu) dosyası; yeni dosya yoksa bir kez okunup taşınır, silinmez. */
     private static final File ESKI_KORUNANLAR_DOSYASI =
             new File("/data/system/bildirimkoruyucu_korunanlar.txt");
+    /**
+     * Listenin kopyası: her başarılı okumada ve her kayıtta yazılır. Ana dosya yoksa ya da okunamazsa buradan okunur.
+     * Adı ".bak" ile bitmemeli: AtomicFile "<ad>.bak" dosyasını kendi yarım kalmış yazmasının yedeği sayar.
+     */
+    private static final File YEDEK_DOSYASI =
+            new File("/data/system/notificationtamer_protected_backup.txt");
 
     // Durum (system_server ömrü boyunca)
     private static volatile Object nms;
@@ -97,6 +103,8 @@ final class SistemKancasi {
     private static int kuyrukBicimi;
     private static boolean aliciKayitli;
     private static boolean korunanlarYuklendi;
+    /** Liste bu açılışta ne ana dosyadan ne yedekten okunabildi: dosyaların üstüne yazılmaz. */
+    private static volatile boolean listeKilitli;
     private static long sonrakiKimlik = 1;
 
     private static final Set<String> korunanlar = new TreeSet<>();
@@ -597,7 +605,13 @@ final class SistemKancasi {
             String paket = niyet.getStringExtra(Ortak.EK_PAKET);
             try {
                 boolean silinemezGirdisi = paket != null && paket.startsWith(ONEK_SILINEMEZ);
-                if (Ortak.KOMUT_KORUNAN_EKLE.equals(komut) && bosDegil(paket)) {
+                boolean listeyiDegistirir = Ortak.KOMUT_KORUNAN_EKLE.equals(komut)
+                        || Ortak.KOMUT_KORUNAN_CIKAR.equals(komut)
+                        || Ortak.KOMUT_ICE_AKTAR.equals(komut)
+                        || Ortak.KOMUT_PAKETI_CIKAR.equals(komut);
+                if (listeyiDegistirir && listeKilitliMi()) {
+                    setResultData(Ortak.sonuc(Ortak.S_LISTE_KILITLI));
+                } else if (Ortak.KOMUT_KORUNAN_EKLE.equals(komut) && bosDegil(paket)) {
                     korunanDegistir(paket, true);
                     setResultData(silinemezGirdisi
                             ? Ortak.sonuc(Ortak.S_SILME_ENGELLENDI)
@@ -682,6 +696,10 @@ final class SistemKancasi {
     private static void korunanDegistir(String paket, boolean ekle) {
         synchronized (korunanlar) {
             if (!korunanlarYuklendi) korunanlariYukle();
+            if (listeKilitli) {
+                yaz("Protected list is locked, change ignored: " + paket);
+                return;
+            }
             boolean degisti = ekle ? korunanlar.add(paket) : korunanlar.remove(paket);
             if (degisti) {
                 korunanlariKaydet();
@@ -731,38 +749,102 @@ final class SistemKancasi {
     /** korunanlar kilidi tutulurken çağrılır. */
     private static void korunanlariYukle() {
         korunanlarYuklendi = true;
-        File kaynak = KORUNANLAR_DOSYASI;
-        boolean tasi = false;
-        if (!kaynak.exists()) {
-            if (!ESKI_KORUNANLAR_DOSYASI.exists()) return;
-            kaynak = ESKI_KORUNANLAR_DOSYASI;
-            tasi = true;
+        if (dosyaVar(KORUNANLAR_DOSYASI)) {
+            try {
+                korunanlar.addAll(dosyaOku(KORUNANLAR_DOSYASI));
+                yaz("Protected list loaded: " + korunanlar);
+                yedekYaz();
+                return;
+            } catch (Throwable t) {
+                yaz("Could not read protected list file: " + t);
+            }
+            if (yedektenYukle()) {
+                korunanlariKaydet();
+                return;
+            }
+            listeKilitli = true;
+            yaz("Protected list locked for this boot: changes are not saved so the file is not"
+                    + " overwritten. Reboot the phone.");
+            return;
         }
-        try (FileInputStream g = new AtomicFile(kaynak).openRead()) {
+        if (dosyaVar(ESKI_KORUNANLAR_DOSYASI)) {
+            try {
+                korunanlar.addAll(dosyaOku(ESKI_KORUNANLAR_DOSYASI));
+            } catch (Throwable t) {
+                yaz("Could not read old protected list file: " + t);
+                return;
+            }
+            korunanlariKaydet();
+            yaz("Old list moved from " + ESKI_KORUNANLAR_DOSYASI + " to " + KORUNANLAR_DOSYASI
+                    + " (old file left in place): " + korunanlar);
+            return;
+        }
+        if (dosyaVar(YEDEK_DOSYASI)) {
+            yaz("Protected list file " + KORUNANLAR_DOSYASI + " is missing");
+            if (yedektenYukle()) {
+                korunanlariKaydet();
+            } else {
+                listeKilitli = true;
+                yaz("Protected list locked for this boot. Reboot the phone.");
+            }
+        }
+    }
+
+    /** AtomicFile yarım kalmış yazmada ana dosyayı "<ad>.bak" olarak bırakabilir; okurken onu geri koyar. */
+    private static boolean dosyaVar(File f) {
+        return f.exists() || new File(f.getPath() + ".bak").exists();
+    }
+
+    private static List<String> dosyaOku(File f) throws java.io.IOException {
+        List<String> liste = new ArrayList<>();
+        try (FileInputStream g = new AtomicFile(f).openRead()) {
             java.io.ByteArrayOutputStream tampon = new java.io.ByteArrayOutputStream();
             byte[] parca = new byte[4096];
             int okunan;
             while ((okunan = g.read(parca)) > 0) tampon.write(parca, 0, okunan);
-            byte[] veri = tampon.toByteArray();
-            for (String satir : new String(veri, StandardCharsets.UTF_8).split("\n")) {
+            for (String satir : new String(tampon.toByteArray(), StandardCharsets.UTF_8).split("\n")) {
                 String p = satir.trim();
-                if (!p.isEmpty()) korunanlar.add(p);
+                if (!p.isEmpty()) liste.add(p);
             }
-            yaz("Protected list loaded: " + korunanlar);
-        } catch (Throwable t) {
-            yaz("Could not read protected list file: " + t);
-            return;
         }
-        if (tasi) {
-            korunanlariKaydet();
-            yaz("Old list moved from " + ESKI_KORUNANLAR_DOSYASI + " to " + KORUNANLAR_DOSYASI
-                    + " (old file left in place)");
+        return liste;
+    }
+
+    /** korunanlar kilidi tutulurken çağrılır. */
+    private static boolean yedektenYukle() {
+        if (!dosyaVar(YEDEK_DOSYASI)) {
+            yaz("No backup of the protected list");
+            return false;
+        }
+        try {
+            List<String> yedek = dosyaOku(YEDEK_DOSYASI);
+            korunanlar.addAll(yedek);
+            yaz("Protected list restored from backup " + YEDEK_DOSYASI + ": " + korunanlar);
+            return true;
+        } catch (Throwable t) {
+            yaz("Could not read backup of the protected list: " + t);
+            return false;
         }
     }
 
     /** korunanlar kilidi tutulurken çağrılır. */
+    private static void yedekYaz() {
+        if (!dosyaYaz(YEDEK_DOSYASI)) yaz("Could not write backup of the protected list");
+    }
+
+    /** korunanlar kilidi tutulurken çağrılır. */
     private static void korunanlariKaydet() {
-        AtomicFile dosya = new AtomicFile(KORUNANLAR_DOSYASI);
+        if (listeKilitli) return;
+        if (!dosyaYaz(KORUNANLAR_DOSYASI)) {
+            yaz("Could not write protected list file");
+            return;
+        }
+        yedekYaz();
+    }
+
+    /** korunanlar kilidi tutulurken çağrılır. */
+    private static boolean dosyaYaz(File f) {
+        AtomicFile dosya = new AtomicFile(f);
         FileOutputStream c = null;
         try {
             c = dosya.startWrite();
@@ -770,9 +852,19 @@ final class SistemKancasi {
             for (String p : korunanlar) sb.append(p).append('\n');
             c.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             dosya.finishWrite(c);
+            return true;
         } catch (Throwable t) {
             if (c != null) dosya.failWrite(c);
-            yaz("Could not write protected list file: " + t);
+            yaz("Write failed for " + f + ": " + t);
+            return false;
+        }
+    }
+
+    /** Listeyi yükler; bu açılışta okunamadıysa true. */
+    private static boolean listeKilitliMi() {
+        synchronized (korunanlar) {
+            if (!korunanlarYuklendi) korunanlariYukle();
+            return listeKilitli;
         }
     }
 
@@ -1170,6 +1262,7 @@ final class SistemKancasi {
         synchronized (korunanlar) {
             if (!korunanlarYuklendi) korunanlariYukle();
             b.putStringArray(Ortak.YANIT_KORUNANLAR, korunanlar.toArray(new String[0]));
+            b.putBoolean(Ortak.YANIT_LISTE_KILITLI, listeKilitli);
         }
         List<Kayit> liste = tumKayitlar();
         int n = liste.size();

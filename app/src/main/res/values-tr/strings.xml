@@ -55,6 +55,7 @@
     <string name="warn_no_response">Modül yanıt vermiyor. LSPosed\'de Notification Tamer\'ı etkinleştirin, kapsamda Sistem Çerçevesi seçili olsun, sonra telefonu yeniden başlatın.</string>
     <string name="status_active">Modül etkin (sürüm %1$d)</string>
     <string name="status_version_mismatch">Sürüm farklı: kanca %1$d, uygulama %2$d</string>
+    <string name="warn_list_locked">Korunanlar listesi açılışta okunamadı. Değişiklikler kaydedilmiyor, kayıtlı liste olduğu gibi duruyor. Telefonu yeniden başlatın. Tekrar ederse Günlük ve kancalar çıktısını gönderin.</string>
     <string name="warn_version_mismatch">Modül etkin ama kancanın sürümü (%1$d) uygulamanınkinden (%2$d) farklı. Telefonu yeniden başlatın.</string>
     <string name="no_records">Kayıt yok.</string>
     <string name="record_persistent">kalıcı</string>
@@ -112,6 +113,7 @@
     <string name="res_restored_title">Geri getirildi: %1$s</string>
     <string name="res_nothing_saved">Bu uygulamanın saklanmış kalıcı bildirimi yok</string>
     <string name="res_record_not_found">Kayıt bulunamadı (liste değişmiş olabilir, yenileyin)</string>
+    <string name="res_list_locked">Kaydedilmedi: korunanlar listesi açılışta okunamadı. Telefonu yeniden başlatın.</string>
     <plurals name="exported_entries">
         <item quantity="one">%d girdi dışa aktarıldı</item>
         <item quantity="other">%d girdi dışa aktarıldı</item>

@@ -666,6 +666,7 @@ public class AnaEtkinlik extends Activity {
                 return k.getQuantityString(R.plurals.res_removed, n, n);
             }
             case Ortak.S_KAYIT_YOK: return getString(R.string.res_record_not_found);
+            case Ortak.S_LISTE_KILITLI: return getString(R.string.res_list_locked);
             default: return p[0];
         }
     }
@@ -826,7 +827,9 @@ public class AnaEtkinlik extends Activity {
 
     private void ciz(Bundle d) {
         int surum = d.getInt(Ortak.YANIT_SURUM);
-        if (surum == Ortak.SURUM) {
+        if (d.getBoolean(Ortak.YANIT_LISTE_KILITLI)) {
+            durumYaz(getString(R.string.status_active, surum), getString(R.string.warn_list_locked));
+        } else if (surum == Ortak.SURUM) {
             durumYaz(getString(R.string.status_active, surum), null);
         } else {
             durumYaz(getString(R.string.status_version_mismatch, surum, Ortak.SURUM),

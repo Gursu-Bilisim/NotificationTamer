@@ -56,6 +56,7 @@
     <string name="warn_no_response">Module not responding. Enable Notification Tamer in LSPosed with System Framework in scope, then reboot the phone.</string>
     <string name="status_active">Module active (version %1$d)</string>
     <string name="status_version_mismatch">Version mismatch: hook %1$d, app %2$d</string>
+    <string name="warn_list_locked">The protected list could not be read at boot, so changes are not saved and the saved list is left as it is. Reboot the phone. If this repeats, send the output of Log and hooks.</string>
     <string name="warn_version_mismatch">The module is active but the hook version (%1$d) differs from the app\'s (%2$d). Reboot the phone.</string>
     <string name="no_records">No entries.</string>
     <string name="record_persistent">persistent</string>
@@ -113,6 +114,7 @@
     <string name="res_restored_title">Restored: %1$s</string>
     <string name="res_nothing_saved">No saved persistent notification for this app</string>
     <string name="res_record_not_found">Entry not found (the list may have changed, refresh)</string>
+    <string name="res_list_locked">Not saved: the protected list could not be read at boot. Reboot the phone.</string>
     <plurals name="exported_entries">
         <item quantity="one">%d entry exported</item>
         <item quantity="other">%d entries exported</item>

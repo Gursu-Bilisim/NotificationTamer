@@ -168,6 +168,13 @@ Korunanlar listesi `/data/system/notificationtamer_protected.txt` dosyasında, s
 PendingIntent'ler de yeniden başlatmada geçersiz olur. Yeni dosya yoksa ve 0.18 ve öncesinin
 `/data/system/bildirimkoruyucu_korunanlar.txt` dosyası varsa, kanca onu okuyup yeni dosyaya yazar; eski dosya silinmez.
 
+Listenin bir kopyası `/data/system/notificationtamer_protected_backup.txt` dosyasında tutulur; her açılışta ve her
+değişiklikte yazılır. Adı `.bak` ile bitmez, çünkü AtomicFile `<ad>.bak` dosyasını kendi yarım kalmış yazmasının
+yedeği sayar ve okurken ana dosyanın yerine koyar. Ana dosya yoksa ya da okunamazsa liste yedekten yüklenir ve ana
+dosya yeniden yazılır. İkisi de okunamazsa liste o açılış boyunca kilitlenir: değişiklikler kaydedilmez, uygulama
+uyarı gösterir. Böylece boş başlayan bellekteki liste kayıtlı dosyanın üstüne yazılmaz (0.21.1, bramble'da LSPosed
+ve FolkPatch modül güncellemelerinden sonraki açılışlarda listenin sıfırlanması üzerine).
+
 ## Sınırlar
 
 - Yalnızca kalıcı bildirimler (ONGOING, FGS ya da NO_CLEAR) korunur.
@@ -351,6 +358,7 @@ Plan (20.12.2026), sırasıyla:
   sonuçları dilden bağımsız kodlarla. Dışa aktarma dosyasının adı `notificationtamer-list.txt`. Kanca sürümü 17 (sonuç kodları ve İngilizce günlük için yeniden başlatma gerekir).
 - 0.20.0 sonrası: yayın imzası (IMZA_ANAHTARI.bat, imzalı DERLE.bat, GitHub Releases iş akışı).
 - 0.21.0: libxposed API 102 (en az 101) girişi; eski API 82 girişi yedek olarak kaldı; kanca sürümü 18.
+- 0.21.1: korunanlar listesinin yedek dosyası; okunamayan açılışta liste kilidi ve uyarı; kanca sürümü 19.
 - Kanal korumasından çıkarılan kanaldaki gösterilen bildirim, uygulama onu yeniden gönderene kadar kalıcı kalır.
 
 - İlk derleme denemesi Gradle 8.14.3 ile Java 25 üzerinde düştü (sınıf dosyası sürümü 69). Araçlar Gradle 9.6.0 ve

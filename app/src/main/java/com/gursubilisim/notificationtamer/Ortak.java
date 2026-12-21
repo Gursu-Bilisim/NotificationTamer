@@ -5,7 +5,7 @@ final class Ortak {
     private Ortak() {}
 
     /** Kancanın sürümü; uygulama ile kanca uyuşmazsa ekranda görünür. */
-    static final int SURUM = 18;
+    static final int SURUM = 19;
 
     /** Komut yayınlarını göndermek için gereken imza izni. */
     static final String IZIN = "com.gursubilisim.notificationtamer.permission.COMMAND";
@@ -60,6 +60,8 @@ final class Ortak {
     static final String YANIT_SURUM = "surum";
     static final String YANIT_KANCALAR = "kancalar";
     static final String YANIT_KORUNANLAR = "korunanlar";
+    /** true: liste bu açılışta okunamadı, değişiklikler kaydedilmiyor. */
+    static final String YANIT_LISTE_KILITLI = "liste_kilitli";
     static final String YANIT_KAYIT_KIMLIK = "kayit_kimlik";
     static final String YANIT_KAYIT_PAKET = "kayit_paket";
     static final String YANIT_KAYIT_BASLIK = "kayit_baslik";
@@ -102,6 +104,8 @@ final class Ortak {
     /** Değer: yeniden gönderilen bildirim sayısı. */
     static final String S_CIKARILDI = "removed";
     static final String S_KAYIT_YOK = "record_not_found";
+    /** Liste açılışta okunamadı; değişiklik yapılmadı. */
+    static final String S_LISTE_KILITLI = "list_locked";
 
     static String sonuc(String kod, Object... degerler) {
         StringBuilder b = new StringBuilder().append(SONUC_ONEKI).append(kod);
